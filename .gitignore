@@ -26,3 +26,6 @@ src/content/samples/
 
 # jetbrains setting folder
 .idea/
+
+# scratch files
+.tmp/
