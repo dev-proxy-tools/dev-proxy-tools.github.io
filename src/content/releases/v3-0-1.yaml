@@ -1,0 +1,9 @@
+version: v3.0.1
+date: 2026-06-05
+chapter: extensibility
+headline: Fix for plugins that register the same command
+changes:
+  - theme: plugins
+    title: Duplicate plugin commands
+    summary: Dev Proxy no longer crashes when several plugins register the same command.
+    pr: 1691

@@ -1,0 +1,14 @@
+version: v3.2.0
+date: 2026-07-21
+chapter: extensibility
+headline: The QUERY HTTP method and system proxy recovery
+post: dev-proxy-v3-2-0-with-support-for-the-query-http-method-and-system-proxy-recovery
+changes:
+  - theme: plugins
+    title: QUERY HTTP method
+    summary: Dev Proxy understands the new QUERY method, a safe request that carries a body.
+    pr: 1743
+  - theme: certs
+    title: Recover the system proxy after a crash
+    summary: Network access is restored when a detached instance that was the system proxy crashed.
+    pr: 1756

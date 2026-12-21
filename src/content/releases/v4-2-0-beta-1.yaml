@@ -1,0 +1,58 @@
+version: v4.2.0-beta.1
+date: 2026-12-17
+status: prerelease
+chapter: next
+headline: Run verdicts, OAuth mocks and npm
+changes:
+  - theme: automation
+    title: Run verdicts
+    summary: Dev Proxy reports passed, violations, no-traffic or not-verified, with exit codes. Faults it injected on purpose don't count as failures.
+    pr: 2244
+  - theme: plugins
+    title: OAuthProviderMockPlugin
+    summary: A mock OAuth 2.0 and OpenID Connect provider with presets for Auth0, Okta, Google and GitHub.
+    pr: 2241
+  - theme: plugins
+    title: Replayable, redacted generated mocks
+    summary: MockGeneratorPlugin produces a mocks file you can replay directly, with secrets redacted.
+    pr: 2238
+  - theme: plugins
+    title: Resource rules for CRUD APIs
+    summary: CrudApiPlugin applies rules when items are created or updated, keeping mock data consistent.
+    pr: 2240
+  - theme: plugins
+    title: Deterministic OpenAPI mocks
+    summary: OpenApiMockResponsePlugin returns the same response for the same request, reflecting values from the request.
+    pr: 2237
+  - theme: config
+    title: requiredVersion
+    summary: Pin the Dev Proxy versions a config needs. A mismatch stops Dev Proxy with upgrade instructions.
+    pr: 2235
+  - theme: config
+    title: Run without plugins
+    summary: A config without enabled plugins is valid, so Dev Proxy can run as a plain pass-through proxy.
+    pr: 2233
+  - theme: config
+    title: Watch the URL your app called
+    summary: urlsToWatch matches the original URL, even when RewritePlugin changes it.
+    pr: 2236
+  - theme: config
+    title: config new uses .devproxy
+    summary: New config files go into the .devproxy folder when it exists.
+    pr: 2232
+  - theme: security
+    title: Token never printed
+    summary: The Dev Proxy API token doesn't appear in output or logs.
+    pr: 2231
+  - theme: certs
+    title: Hands-off when unattended
+    summary: Started by a script or agent without a terminal, Dev Proxy doesn't change the system proxy or install its certificate unless your config asks for it.
+    pr: 2234
+  - theme: platforms
+    title: Install from npm
+    summary: Run Dev Proxy with npx @devproxy/cli.
+    pr: 2246
+  - theme: platforms
+    title: Windows Arm64
+    summary: Native binaries and installer for Windows on Arm.
+    pr: 2243

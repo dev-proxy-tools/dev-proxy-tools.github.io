@@ -1,0 +1,115 @@
+---
+const sliders = [
+  { id: 'watched', label: 'Watched requests', max: 50, value: 24 },
+  { id: 'faults', label: 'Injected faults', max: 30, value: 7 },
+  { id: 'checks', label: 'Checks', max: 30, value: 5 },
+  { id: 'violations', label: 'Violations', max: 10, value: 0 },
+];
+const verdicts = [
+  { id: 'violations', question: 'Any violations?' },
+  { id: 'no-traffic', question: 'Otherwise, no watched requests?' },
+  { id: 'not-verified', question: 'Otherwise, no checks at all?' },
+  { id: 'passed', question: 'Otherwise' },
+];
+const failOn = [
+  { id: 'violations', checked: true },
+  { id: 'no-traffic', checked: true },
+  { id: 'not-verified', checked: false },
+];
+---
+
+<div class="verdict-calc grid lg:grid-cols-2 gap-6 items-start">
+  <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+    {sliders.map((s) => (
+      <div class="grid grid-cols-[9rem_1fr_2.5rem] gap-3 items-center my-3 text-sm">
+        <label for={`vc-${s.id}`} style="color: var(--text-secondary);">{s.label}</label>
+        <input id={`vc-${s.id}`} type="range" min="0" max={s.max} value={s.value} data-input={s.id} class="w-full accent-purple-500" />
+        <output for={`vc-${s.id}`} class="font-mono text-right" style="color: var(--text-primary);" data-out={s.id}>{s.value}</output>
+      </div>
+    ))}
+    <fieldset class="mt-5">
+      <legend class="text-sm font-semibold mb-1"><code style="color: var(--code-text);">--fail-on</code></legend>
+      <p class="text-xs mb-2" style="color: var(--text-muted);"><code>devproxy run</code> fails on violations and no-traffic by default. A plain <code>devproxy</code> session fails on nothing unless you ask.</p>
+      <div class="flex flex-wrap gap-4 text-sm" style="color: var(--text-secondary);">
+        {failOn.map((f) => (
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" class="accent-purple-500" data-failon={f.id} checked={f.checked} /> {f.id}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+    <ol class="grid gap-2 list-none p-0 m-0">
+      {verdicts.map((v) => (
+        <li class="vc-q flex justify-between gap-3 rounded-xl border px-4 py-2 text-sm transition-all" style="background: var(--bg-primary); border-color: var(--border-primary);" data-verdict={v.id}>
+          <span style="color: var(--text-secondary);">{v.question}</span>
+          <span style="color: var(--text-muted);">→ <strong style="color: var(--text-primary);">{v.id}</strong></span>
+        </li>
+      ))}
+    </ol>
+    <div class="flex justify-between items-end gap-4 flex-wrap mt-6" aria-live="polite">
+      <div>
+        <div class="text-xs uppercase tracking-wider" style="color: var(--text-muted);">Verdict</div>
+        <div class="text-3xl font-bold text-purple-400" data-result="verdict"></div>
+      </div>
+      <div class="text-right">
+        <div class="text-xs uppercase tracking-wider" style="color: var(--text-muted);">Exit code</div>
+        <div class="text-3xl font-bold text-purple-400" data-result="code"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-2">
+    <div class="text-xs mb-2" style="color: var(--text-muted);">What Dev Proxy prints when the run ends</div>
+    <pre class="rounded-xl border p-4 overflow-x-auto text-xs leading-relaxed font-mono m-0" style="background: var(--code-bg); border-color: var(--code-border); color: var(--code-block-text);"><code data-result="output"></code></pre>
+  </div>
+</div>
+
+<style>
+  .vc-q.hit {
+    border-color: var(--color-purple-500) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-purple-500) 20%, transparent);
+    font-weight: 600;
+  }
+  .vc-q.dim { opacity: 0.4; }
+</style>
+
+<script>
+  const hints: Record<string, string> = {
+    'no-traffic': 'No requests matched the URLs to watch. Check that your app uses Dev Proxy and that urlsToWatch matches the URLs it calls.',
+    'not-verified': "Dev Proxy intercepted requests but no plugin verified how your app handled them. Injected faults alone don't prove that your app handles them correctly.",
+  };
+  const codes: Record<string, number> = { violations: 3, 'no-traffic': 4, 'not-verified': 5 };
+
+  document.querySelectorAll<HTMLElement>('.verdict-calc').forEach((root) => {
+    const num = (id: string) => Number(root.querySelector<HTMLInputElement>(`[data-input="${id}"]`)!.value);
+    const order = ['violations', 'no-traffic', 'not-verified', 'passed'];
+
+    const update = () => {
+      const w = num('watched'), f = num('faults'), c = num('checks'), x = num('violations');
+      root.querySelectorAll<HTMLOutputElement>('[data-out]').forEach((o) => { o.value = String(num(o.dataset.out!)); });
+      const verdict = x > 0 ? 'violations' : w === 0 ? 'no-traffic' : c === 0 ? 'not-verified' : 'passed';
+      const failOn = new Set([...root.querySelectorAll<HTMLInputElement>('[data-failon]')].filter((i) => i.checked).map((i) => i.dataset.failon));
+      const code = failOn.has(verdict) ? codes[verdict] : 0;
+      const idx = order.indexOf(verdict);
+      root.querySelectorAll<HTMLElement>('.vc-q').forEach((q, i) => {
+        q.classList.toggle('hit', i === idx);
+        q.classList.toggle('dim', i > idx);
+      });
+      root.querySelector('[data-result="verdict"]')!.textContent = verdict;
+      root.querySelector('[data-result="code"]')!.textContent = String(code);
+
+      const lines: string[] = [];
+      if (f > 0) lines.push(`fault GenericRandomErrorPlugin: 429 TooManyRequests (${f}x), e.g. https://api.contoso.com/orders`);
+      if (x > 0) lines.push(`violation RetryAfterPlugin: retried before the Retry-After period (${x}x), e.g. https://api.contoso.com/orders`);
+      lines.push(`Run verdict: ${verdict}`, `  Watched requests: ${w}`, `  Injected faults:  ${f}`, `  Checks:           ${c}`, `  Violations:       ${x}`);
+      if (hints[verdict]) lines.push(`  ${hints[verdict]}`);
+      root.querySelector('[data-result="output"]')!.textContent = lines.join('\n');
+    };
+
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

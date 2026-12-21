@@ -1,0 +1,78 @@
+version: v4.0.0
+date: 2026-10-29
+chapter: engine
+headline: A Kestrel-based proxy engine and WebSocket support
+post: dev-proxy-v4-0-0-with-kestrel-based-proxy-engine-and-websocket-support
+changes:
+  - theme: engine
+    title: New proxy engine on Kestrel
+    summary: Dev Proxy replaced its Titanium-based proxy library with its own engine built on Kestrel, the web server that ships with .NET.
+    pr: 1854
+  - theme: plugins
+    title: Custom plugins use Dev Proxy's HTTP model
+    summary: Plugins work with Dev Proxy's own request and response types instead of the old proxy library's, so custom plugins need an update.
+    pr: 1854
+    breaking: true
+  - theme: plugins
+    title: WebSocket inspection and mocks
+    summary: Relay and inspect WebSocket traffic, and answer messages with WebSocketMockResponsePlugin.
+    pr: 1854
+  - theme: plugins
+    title: Mocks and errors match like a real API
+    summary: Case-insensitive URL matching, string bodies sent as-is, default Content-Type and nth counting every matching request.
+    pr: 1987
+    breaking: true
+  - theme: plugins
+    title: Simulations behave exactly as configured
+    summary: Error rates, LatencyPlugin's maxMs and @dynamic Retry-After for any status code now work as set.
+    pr: 1929
+  - theme: ai
+    title: Realistic LLM rate limit errors
+    summary: LanguageModelRateLimitingPlugin returns OpenAI's rate_limit_exceeded error instead of a quota error.
+    pr: 1912
+    breaking: true
+  - theme: plugins
+    title: Watch child processes
+    summary: --watch-process-tree also intercepts requests from child processes of the processes you watch.
+    pr: 1877
+  - theme: plugins
+    title: Header rewriting with env vars
+    summary: RewritePlugin rewrites request headers and expands ${env:NAME} in replacement values.
+    pr: 1904
+  - theme: plugins
+    title: Microsoft Graph minimal permissions work again
+    summary: The Graph permissions plugins use the same permissions service as Graph Explorer and handle drive items addressed by path.
+    pr: 1919
+  - theme: security
+    title: DEV_PROXY_API_TOKEN
+    summary: Set the Dev Proxy API token yourself, which helps orchestrators like Aspire and containers.
+    pr: 2010
+  - theme: security
+    title: Redacted HAR files
+    summary: HarGeneratorPlugin redacts cookies and sensitive query parameters such as access_token and api_key.
+    pr: 1989
+  - theme: security
+    title: Secured DevTools connection
+    summary: DevToolsPlugin works from containers, and its WebSocket needs a per-session token.
+    pr: 2008
+  - theme: certs
+    title: Certificates that work with Python 3.13+
+    summary: Generated certificates include an authority key identifier, which Python's strict verification requires.
+    pr: 1899
+  - theme: automation
+    title: Exit codes you can rely on
+    summary: Commands that fail exit with a non-zero code, so scripts and agents can detect failures.
+    pr: 1992
+    breaking: true
+  - theme: automation
+    title: A friendlier CLI
+    summary: env sets real environment variables, logs --since filters by date and time, status shows the proxy URL and config paths accept ~/.
+    pr: 1995
+  - theme: platforms
+    title: Dev Container Feature
+    summary: Install Dev Proxy and trust a per-container certificate in dev containers and Codespaces.
+    pr: 2009
+  - theme: platforms
+    title: Native Apple Silicon build
+    summary: Dev Proxy runs natively on Apple Silicon without Rosetta.
+    pr: 1916

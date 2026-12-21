@@ -1,0 +1,67 @@
+version: v4.1.0
+date: 2026-12-09
+chapter: agents
+headline: OpenAPI mocking and validation
+post: dev-proxy-v4-1-0-with-openapi-mocking-and-validation
+changes:
+  - theme: plugins
+    title: OpenApiMockResponsePlugin
+    summary: Mock an API straight from its OpenAPI spec, optionally using a language model for realistic data.
+    pr: 2036
+  - theme: plugins
+    title: OpenApiValidationPlugin
+    summary: Validate API traffic against local OpenAPI specs, including oneOf with a discriminator.
+    pr: 2037
+  - theme: plugins
+    title: GraphMissingPermissionsGuidancePlugin
+    summary: Explains which Microsoft Graph permission was missing when a call returned 403 Forbidden.
+    pr: 2038
+  - theme: plugins
+    title: Per-mock failure rates
+    summary: MockResponsePlugin mocks can apply to only a percentage of matching requests.
+    pr: 2027
+  - theme: plugins
+    title: More complete generated OpenAPI specs
+    summary: Generated specs include authentication, parameters and headers.
+    pr: 2028
+  - theme: ai
+    title: Bring your own language model
+    summary: Use hosted OpenAI-compatible endpoints and Azure OpenAI, next to Ollama.
+    pr: 2035
+  - theme: config
+    title: Environment variables in config and data files
+    summary: Use ${env:NAME} placeholders anywhere, so secrets and machine-specific values stay out of your files.
+    pr: 2031
+  - theme: config
+    title: Schemas ship with Dev Proxy
+    summary: Config and data files are validated locally, so startup doesn't need the network.
+    pr: 2145
+  - theme: automation
+    title: Commands for scripts, CI and agents
+    summary: devproxy validate, plugin list, cert export and system-proxy reset, plus richer api show output.
+    pr: 2111
+  - theme: automation
+    title: JSON output everywhere
+    summary: --output json covers stop, jwt create, config validate and command-line errors, at any log level.
+    pr: 2142
+  - theme: automation
+    title: Choose where reports go
+    summary: --report-dir and reportsFolder set the reports folder. Stopping a recording through the API returns the written files.
+    pr: 2099
+  - theme: certs
+    title: Trust the certificate on Linux
+    summary: devproxy cert ensure installs the root certificate into the system store and NSS.
+    pr: 2029
+  - theme: certs
+    title: Safer system proxy handling
+    summary: Dev Proxy restores your previous proxy settings, only one instance can be the system proxy, and CI runs don't change it by default.
+    pr: 2100
+    breaking: true
+  - theme: engine
+    title: Up to half the memory
+    summary: Workstation GC, fewer body copies, faster mocks and no leaked configs across hot reloads.
+    pr: 2150
+  - theme: platforms
+    title: .NET 11
+    summary: Dev Proxy supports .NET 11.
+    pr: 2113

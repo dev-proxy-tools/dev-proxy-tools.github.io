@@ -1,0 +1,9 @@
+version: v2.3.3
+date: 2026-04-23T13:27:12Z
+chapter: automation
+headline: Actual request times in HAR files
+changes:
+  - theme: plugins
+    title: Request timestamps in HAR exports
+    summary: Each HAR entry records when the request was made instead of when the file was exported.
+    pr: 1624

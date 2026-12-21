@@ -1,0 +1,23 @@
+version: v3.0.0
+date: 2026-05-28
+chapter: extensibility
+headline: NuGet package for custom plugins and API key authentication
+post: dev-proxy-v3-0-0-with-nuget-package-for-custom-plugins-and-api-key-authentication
+changes:
+  - theme: plugins
+    title: DevProxy.Abstractions on NuGet
+    summary: Build custom plugins by referencing a NuGet package instead of cloning the Dev Proxy repository.
+  - theme: plugins
+    title: API key auth for CRUD APIs
+    summary: CrudApiPlugin can require an API key, next to Microsoft Entra ID.
+  - theme: security
+    title: Case-insensitive JWT claim filtering
+    summary: Restricted claims like scp and roles can no longer be injected with mixed-case keys.
+  - theme: engine
+    title: Microsoft.OpenApi v3
+    summary: OpenAPI parsing, generation and permission checks moved to the rewritten Microsoft.OpenApi v3 library.
+    breaking: true
+  - theme: automation
+    title: Swagger UI removed
+    summary: The built-in Swagger UI for the Dev Proxy API was removed for now.
+    breaking: true

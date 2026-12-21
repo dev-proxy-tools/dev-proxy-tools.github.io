@@ -1,0 +1,384 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RequestLifecycle from '../components/RequestLifecycle.astro';
+import PluginCatalog from '../components/PluginCatalog.astro';
+import VerdictCalculator from '../components/VerdictCalculator.astro';
+import ExplodedView from '../components/ExplodedView.astro';
+import TlsCloseup from '../components/TlsCloseup.astro';
+import PluginOrder from '../components/PluginOrder.astro';
+import HooksTimeline from '../components/HooksTimeline.astro';
+import RecordingFlow from '../components/RecordingFlow.astro';
+import ControlPlane from '../components/ControlPlane.astro';
+import { plugins } from '../data/plugins';
+
+const learn = (path: string) => `https://learn.microsoft.com/microsoft-cloud/dev/dev-proxy/${path}?WT.mc_id=devproxy-site-howitworks`;
+const base = import.meta.env.BASE_URL;
+
+const toc = [
+  { id: 'big-picture', label: 'The big picture' },
+  { id: 'request', label: 'Life of a request' },
+  { id: 'plugins', label: 'Plugins' },
+  { id: 'recording', label: 'Recording and reports' },
+  { id: 'running', label: 'Running Dev Proxy' },
+  { id: 'verdicts', label: 'Run verdicts' },
+];
+
+const decisions = [
+  {
+    n: '1',
+    q: 'Should I look inside?',
+    a: 'Dev Proxy decrypts HTTPS only for hosts that match a URL you watch. Everything else passes through untouched.',
+    where: 'Per connection',
+  },
+  {
+    n: '2',
+    q: 'Is this URL watched?',
+    a: 'Each request is matched against urlsToWatch, in order. Requests that don\'t match go straight to the API.',
+    where: 'Per request',
+  },
+  {
+    n: '3',
+    q: 'Does a plugin answer?',
+    a: 'Plugins run in the order you list them. Any of them can delay, change or answer the request instead of the API.',
+    where: 'Per plugin',
+  },
+];
+
+
+const configExample = `{
+  "plugins": [
+    {
+      "name": "RetryAfterPlugin",
+      "enabled": true,
+      "pluginPath": "~appFolder/plugins/DevProxy.Plugins.dll"
+    },
+    {
+      "name": "GenericRandomErrorPlugin",
+      "enabled": true,
+      "pluginPath": "~appFolder/plugins/DevProxy.Plugins.dll",
+      "configSection": "genericRandomErrorPlugin"
+    }
+  ],
+  "urlsToWatch": [
+    "https://jsonplaceholder.typicode.com/*"
+  ],
+  "genericRandomErrorPlugin": {
+    "errorsFile": "devproxy-errors.json",
+    "rate": 50
+  }
+}`;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'How Dev Proxy works',
+  description: 'An interactive look at how Dev Proxy intercepts requests, runs plugins, records traffic and decides whether your app passed.',
+  url: 'https://devproxy.net/how-it-works/',
+  author: { '@type': 'Organization', name: 'Dev Proxy' },
+};
+---
+
+<Layout
+  title="How Dev Proxy works"
+  description="An interactive look at how Dev Proxy intercepts requests, runs plugins, records traffic and decides whether your app passed."
+  structuredData={structuredData}
+>
+  <!-- Hero -->
+  <section class="relative overflow-hidden pt-20 pb-12 px-6 sm:px-8">
+    <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full opacity-15 blur-[120px]" style="background: radial-gradient(circle, #a855f7 0%, transparent 70%);"></div>
+    </div>
+    <div class="relative max-w-4xl mx-auto text-center">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">How it works</p>
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6">What happens between your app and the&nbsp;API</h1>
+      <p class="text-lg md:text-xl max-w-2xl mx-auto leading-relaxed" style="color: var(--text-muted);">
+        Dev Proxy sits between your app and the APIs it calls. Here's how it decides what to touch, what plugins do with your requests, and how it tells you whether your app coped.
+      </p>
+    </div>
+    <nav aria-label="On this page" class="relative max-w-4xl mx-auto mt-10 flex flex-wrap justify-center gap-2">
+      {toc.map((t) => (
+        <a href={`#${t.id}`} class="px-4 py-1.5 rounded-full border text-sm transition-colors hover:border-purple-500" style="border-color: var(--border-secondary); color: var(--text-secondary);">{t.label}</a>
+      ))}
+    </nav>
+  </section>
+
+  <!-- Big picture -->
+  <section id="big-picture" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-5xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">The big picture</p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">A proxy that makes three decisions.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        Your app sends its requests to Dev Proxy instead of straight to the API. You don't change your code: Dev Proxy registers itself as the system proxy, or your app picks it up from environment variables. For every connection and request, Dev Proxy answers three questions.
+      </p>
+
+      <div class="grid md:grid-cols-3 gap-4">
+        {decisions.map((d) => (
+          <div class="rounded-2xl border p-6 transition-colors hover:border-purple-500/50" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-sm">{d.n}</span>
+              <span class="text-xs uppercase tracking-wider" style="color: var(--text-faint);">{d.where}</span>
+            </div>
+            <h3 class="text-lg font-bold mb-2">{d.q}</h3>
+            <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">{d.a}</p>
+          </div>
+        ))}
+      </div>
+      <h3 id="inside" class="text-2xl md:text-3xl font-bold mt-16 mb-3 scroll-mt-20">Inside Dev Proxy</h3>
+      <p class="text-lg max-w-3xl mb-8" style="color: var(--text-muted);">
+        Dev Proxy is a command-line app that runs on your machine, not a physical appliance. Read the numbered layers from top to bottom to see how it handles requests. Not every request uses every layer. For example, if a plugin answers a request, Dev Proxy skips the forwarder. You use the CLI and the local Control API to manage Dev Proxy. Your app's requests don't pass through either control. Select any label to explore it.
+      </p>
+      <ExplodedView />
+      <p class="text-sm mt-6" style="color: var(--text-muted);">
+        New to proxies? Read <a class="text-purple-400 hover:text-purple-300" href={learn('concepts/what-is-proxy')} target="_blank" rel="noopener">what a proxy is</a> on Microsoft Learn.
+      </p>
+    </div>
+  </section>
+
+  <!-- Life of a request -->
+  <section id="request" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">Life of a request</p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">Follow a request through Dev Proxy.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        Pick a scenario and press Play. Faded steps don't run in that scenario. Select any step to see what happens there.
+      </p>
+      <RequestLifecycle />
+
+      <div id="tls" class="mt-16 scroll-mt-20">
+        <h3 class="text-2xl md:text-3xl font-bold mb-3">Close-up: how Dev Proxy reads HTTPS</h3>
+        <p class="text-lg max-w-3xl mb-8" style="color: var(--text-muted);">HTTPS is encrypted end to end, so how can Dev Proxy see and change your requests? It doesn't break the encryption. It sits in the middle of two separate connections.</p>
+        <TlsCloseup />
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-12">
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2">Mocks still go through plugins</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">When a plugin answers a request, plugins still see the response. Reports include mocked traffic the same way as real traffic.</p>
+        </div>
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2">Unwatched hosts stay private</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">Dev Proxy never decrypts traffic to hosts you don't watch, so other sites keep working without certificate errors.</p>
+        </div>
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2">Rewrites don't change what's watched</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">Dev Proxy matches the URL your app called, even if <code style="color: var(--code-text);">RewritePlugin</code> sends the request elsewhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Plugins -->
+  <section id="plugins" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">Plugins</p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">Everything Dev Proxy does is a plugin.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        Dev Proxy itself only intercepts traffic. Plugins decide what happens to it. You turn them on in your config, and they run in the order you list them.
+      </p>
+
+      <div class="grid lg:grid-cols-2 gap-6 mb-12">
+        <div>
+          <h3 class="text-xl font-bold mb-3">Turn plugins on in your config</h3>
+          <p class="text-sm mb-4" style="color: var(--text-secondary);">
+            Each plugin has a name, the assembly it lives in and, optionally, a config section with its settings. <code style="color: var(--code-text);">~appFolder</code> points to the folder where Dev Proxy is installed.
+          </p>
+          <pre class="rounded-xl border p-4 overflow-x-auto text-xs leading-relaxed font-mono" style="background: var(--code-bg); border-color: var(--code-border); color: var(--code-block-text);"><code>{configExample}</code></pre>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold mb-3">Order matters</h3>
+          <p class="text-sm mb-4" style="color: var(--text-secondary);">
+            Dev Proxy runs your plugins top to bottom. The first plugin that answers a request wins, and the plugins after it that could answer skip it. Put plugins in this order:
+          </p>
+          <ol class="space-y-2 list-none p-0">
+            {[
+              ['Latency', 'first, so the delay happens before anything answers'],
+              ['Checks like RetryAfterPlugin', 'so they see every request before anything answers it'],
+              ['Errors, then mocks', 'so errors get a chance before mocks answer everything'],
+              ['Reporters', 'last, so they get everything the plugins before them found'],
+            ].map(([what, why], i) => (
+              <li class="flex gap-3 text-sm">
+                <span class="w-6 h-6 shrink-0 rounded-full bg-purple-600/15 text-purple-400 flex items-center justify-center font-semibold text-xs">{i + 1}</span>
+                <span style="color: var(--text-secondary);"><strong style="color: var(--text-primary);">{what}</strong>, {why}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      <h3 class="text-2xl font-bold mb-2">See what order does</h3>
+      <p class="text-sm mb-6 max-w-3xl" style="color: var(--text-muted);">Same three plugins, same luck. Switch the order and send ten requests.</p>
+      <div class="mb-14"><PluginOrder /></div>
+
+      <h3 class="text-2xl font-bold mb-2">When plugins run</h3>
+      <p class="text-sm mb-6 max-w-3xl" style="color: var(--text-muted);">Plugins hook into specific moments. Most act on each request, reporting plugins wait until you stop recording, and one sends requests to your app when you ask.</p>
+      <div class="mb-14"><HooksTimeline /></div>
+
+      <h3 class="text-2xl font-bold mb-2">{plugins.length} built-in plugins</h3>
+      <p class="text-sm mb-6" style="color: var(--text-muted);">
+        Need something else? <a class="text-purple-400 hover:text-purple-300" href={learn('how-to/create-custom-plugin')} target="_blank" rel="noopener">Build your own plugin</a> with the <code style="color: var(--code-text);">DevProxy.Abstractions</code> NuGet package.
+      </p>
+      <PluginCatalog />
+
+      <details class="mt-10 rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+        <summary class="cursor-pointer font-semibold">Under the hood: plugin hooks for plugin authors</summary>
+        <div class="prose-content text-sm mt-4">
+          <p>Plugins implement <code>IPlugin</code> or inherit from <code>BasePlugin</code>. The hooks above map to <code>BeforeRequestAsync</code>, <code>BeforeResponseAsync</code>, <code>AfterResponseAsync</code>, <code>AfterRequestLogAsync</code>, <code>AfterRecordingStopAsync</code> and <code>MockRequestAsync</code>, with <code>InitializeAsync</code> at startup.</p>
+          <p>Each plugin also checks its own <code>urlsToWatch</code>, which defaults to the global list. Plugins that can answer a request check <code>ResponseState.HasBeenSet</code>, usually through <code>ShouldExecute</code>, and skip requests that an earlier plugin already answered. <code>LatencyPlugin</code> only checks the URL, so it delays every watched request. If a plugin throws, Dev Proxy logs the error and runs the next plugin.</p>
+          <p>Since v4.0, plugins get a <code>ProxySession</code> from Dev Proxy's own engine instead of types from the previous proxy library. See <a href={learn('technical-reference/plugin-architecture')} target="_blank" rel="noopener">plugin architecture</a>.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Recording -->
+  <section id="recording" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-5xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">Recording and reports</p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">Record traffic, get files.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        Reporting and generator plugins don't act on each request. They wait until you stop recording, then analyze everything you recorded.
+      </p>
+      <div class="mb-8"><RecordingFlow /></div>
+      <ol class="grid md:grid-cols-4 gap-4 list-none p-0">
+        {[
+          ['Start recording', <>Press <kbd class="px-1.5 rounded border font-mono text-xs" style="border-color: var(--border-secondary);">r</kbd>, call <code style="color: var(--code-text);">POST /proxy</code> on the API, or start with <code style="color: var(--code-text);">--record</code>.</>],
+          ['Use your app', <>Dev Proxy keeps every watched request and the log lines it produced.</>],
+          ['Stop recording', <>Press <kbd class="px-1.5 rounded border font-mono text-xs" style="border-color: var(--border-secondary);">s</kbd>, call the API, or stop Dev Proxy.</>],
+          ['Get files', <>Generators write files like HAR, OpenAPI specs, mocks or <code style="color: var(--code-text);">.http</code> files. Reporting plugins analyze the recording, and a reporter writes their findings as Markdown, JSON or plain text.</>],
+        ].map(([title, body], i) => (
+          <li class="rounded-2xl border p-5" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+            <div class="text-xs font-semibold text-purple-400 mb-1">Step {i + 1}</div>
+            <h3 class="font-bold mb-2">{title}</h3>
+            <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">{body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="text-sm mt-6" style="color: var(--text-muted);">
+        Learn more about <a class="text-purple-400 hover:text-purple-300" href={learn('how-to/record-and-export-proxy-activity')} target="_blank" rel="noopener">recording and exporting proxy activity</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- Running -->
+  <section id="running" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">Running Dev Proxy</p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">In your terminal, in the background, in CI.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        The same Dev Proxy works when you run it yourself, and when a script or coding agent runs it for you.
+      </p>
+      <h3 class="text-xl font-bold mb-2">Where Dev Proxy looks for your config</h3>
+      <p class="text-sm mb-4" style="color: var(--text-secondary);">Unless you pass <code style="color: var(--code-text);">--config-file</code>, the first file found wins. In each place, Dev Proxy also checks <code style="color: var(--code-text);">.jsonc</code>, <code style="color: var(--code-text);">.yaml</code> and <code style="color: var(--code-text);">.yml</code>. Paths inside a config are relative to that config.</p>
+      <ol class="list-none p-0 m-0 grid md:grid-cols-3 gap-3 mb-12">
+        {[
+          ['./devproxyrc.json', 'the current folder'],
+          ['./.devproxy/devproxyrc.json', 'a .devproxy folder in it'],
+          ['devproxyrc.json', 'where Dev Proxy is installed: the default config'],
+        ].map(([path, where], i) => (
+          <li class="relative flex items-center gap-3 rounded-xl border px-4 py-3" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+            <span class="w-7 h-7 shrink-0 rounded-full bg-purple-600 text-white flex items-center justify-center font-semibold text-sm">{i + 1}</span>
+            <span><code class="text-[13px]" style="color: var(--code-text);">{path}</code><span class="block text-xs" style="color: var(--text-muted);">{where}</span></span>
+            {i < 2 && <span class="hidden md:block absolute -right-3 top-1/2 -translate-y-1/2 z-10 text-purple-400" aria-hidden="true">→</span>}
+          </li>
+        ))}
+      </ol>
+
+      <h3 class="text-xl font-bold mb-2">How <code class="text-purple-400">status</code>, <code class="text-purple-400">logs</code> and <code class="text-purple-400">stop</code> find Dev Proxy</h3>
+      <p class="text-sm mb-4" style="color: var(--text-secondary);">Run Dev Proxy in the background with <code style="color: var(--code-text);">--detach</code>, then manage it from any terminal. Every API call needs the token, so other apps and web pages on your machine can't control Dev Proxy.</p>
+      <div class="mb-12"><ControlPlane /></div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[
+          { t: 'Reloads when you save', b: <>Change your config or a mocks file and Dev Proxy restarts with the new settings. No need to stop it.</>, link: ['get-started/configure', 'Configure Dev Proxy'] },
+          { t: 'Runs in the background', b: <>Start with <code style="color: var(--code-text);">--detach</code> and get your terminal back. Use <code style="color: var(--code-text);">devproxy status</code>, <code style="color: var(--code-text);">logs</code> and <code style="color: var(--code-text);">stop</code> to manage it.</>, link: ['technical-reference/status-command', 'status command'] },
+          { t: 'Has an API', b: <>Start and stop recording, mock requests or read the summary on <code style="color: var(--code-text);">http://127.0.0.1:8897</code>. Each call needs a token that Dev Proxy creates on startup and the CLI reads for you.</>, link: ['technical-reference/proxy-api', 'API reference'] },
+          { t: 'Speaks JSON', b: <>With <code style="color: var(--code-text);">--output json</code>, logs and command output are JSON lines that scripts and agents can parse.</>, link: ['technical-reference/root-command', 'Command reference'] },
+          { t: 'Handles certificates', b: <>Dev Proxy creates its own root certificate and asks you to trust it on first run on Windows and macOS. On Linux, run <code style="color: var(--code-text);">devproxy cert ensure</code>.</>, link: ['technical-reference/cert-ensure', 'cert ensure'] },
+          { t: 'Sets the system proxy', b: <>On Windows and macOS, Dev Proxy registers itself as the system proxy and restores your settings when it stops. If it ever can't, run <code style="color: var(--code-text);">devproxy system-proxy reset</code>.</>, link: ['technical-reference/system-proxy-reset', 'system-proxy reset'] },
+          { t: 'Stays hands-off when unattended', b: <>When a script or coding agent starts Dev Proxy without a terminal, it doesn't change the system proxy or install its certificate unless your config asks for it.</>, link: ['how-to/use-dev-proxy-in-ci-cd-overview', 'Use Dev Proxy in CI/CD'] },
+          { t: 'Watches only what you ask', b: <>Limit interception to specific processes with <code style="color: var(--code-text);">--watch-pids</code> or <code style="color: var(--code-text);">--watch-process-names</code>, including the processes they start.</>, link: ['technical-reference/proxy-settings', 'Proxy settings'] },
+        ].map((c) => (
+          <div class="rounded-2xl border p-6 flex flex-col transition-colors hover:border-purple-500/50" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+            <h3 class="font-bold mb-2">{c.t}</h3>
+            <p class="text-sm leading-relaxed flex-1" style="color: var(--text-secondary);">{c.b}</p>
+            <a class="text-xs text-purple-400 hover:text-purple-300 mt-3 self-start" href={learn(c.link[0])} target="_blank" rel="noopener">{c.link[1]} →</a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Verdicts -->
+  <section id="verdicts" class="py-16 px-6 sm:px-8 scroll-mt-20">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-sm font-semibold tracking-widest uppercase text-purple-400 mb-4">
+        Run verdicts <span class="ml-2 align-middle text-[11px] px-2 py-0.5 rounded-full border border-purple-500/50 normal-case tracking-normal">Beta in v4.2</span>
+      </p>
+      <h2 class="text-3xl md:text-5xl font-bold mb-6">Did your app pass? Dev Proxy tells you.</h2>
+      <p class="text-lg max-w-3xl mb-10" style="color: var(--text-muted);">
+        A 429 that Dev Proxy injected looks just like a real failure in a log. So Dev Proxy now keeps track of what happened during a run and turns it into a verdict and an exit code that CI and coding agents can act on.
+      </p>
+
+      <div class="grid md:grid-cols-3 gap-4 mb-12">
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span>Faults</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">What Dev Proxy did on purpose: errors, throttling, latency. Faults never fail a run. They're the test, not the result.</p>
+        </div>
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>Checks</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">A plugin verified that your app behaved, for example that it waited for <code style="color: var(--code-text);">Retry-After</code> or sent a request that matches the API spec.</p>
+        </div>
+        <div class="rounded-2xl border p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+          <h3 class="font-bold mb-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500"></span>Violations</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">A check failed: your app retried too early, or sent a request that doesn't match the spec.</p>
+        </div>
+      </div>
+
+      <h3 class="text-2xl font-bold mb-2">Try it</h3>
+      <p class="text-sm mb-6" style="color: var(--text-muted);">Move the sliders to see the verdict and exit code. Faults don't change the verdict: with only latency and errors, nothing checked how your app coped, so the run is not verified.</p>
+      <VerdictCalculator />
+
+      <div class="rounded-2xl border p-6 md:p-8 mt-12" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <h3 class="text-2xl font-bold"><code class="text-purple-400">devproxy run</code></h3>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border" style="border-color: var(--border-secondary); color: var(--text-muted);">In development</span>
+        </div>
+        <p class="mb-4" style="color: var(--text-secondary);">One command that starts a private Dev Proxy, runs your command through it, and returns the verdict as the exit code. Nothing on your machine changes.</p>
+        <pre class="rounded-xl border p-4 overflow-x-auto text-sm font-mono mb-4" style="background: var(--code-bg); border-color: var(--code-border); color: var(--code-block-text);"><code>devproxy run -c .devproxy/devproxyrc.json -- npm test</code></pre>
+        <ol class="run-flow list-none p-0 m-0 grid md:grid-cols-5 gap-3 mt-6">
+          {[
+            { t: 'Starts a private Dev Proxy', b: 'On free ports. It doesn\'t touch the system proxy or install its certificate.' },
+            { t: 'Wires up your command', b: 'Only your command and the processes it starts use Dev Proxy:', env: ['HTTP(S)_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'SSL_CERT_FILE', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE'] },
+            { t: 'Runs your command', b: 'Your tests run as usual, and their output stays on stdout.' },
+            { t: 'Plugins collect evidence', b: 'Faults they inject, checks that pass, violations they catch.' },
+            { t: 'Returns one exit code', b: 'If your command failed, you get its exit code. Otherwise the verdict decides. The summary goes to stderr.' },
+          ].map((step, i) => (
+            <li class="relative rounded-xl border p-4" style="background: var(--bg-primary); border-color: var(--border-primary);">
+              <div class="w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center font-semibold text-sm mb-3">{i + 1}</div>
+              <h4 class="font-bold text-sm mb-1">{step.t}</h4>
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">{step.b}</p>
+              {step.env && (
+                <div class="flex flex-wrap gap-1 mt-2">
+                  {step.env.map((e) => <code class="text-[10px] px-1.5 py-0.5 rounded" style="background: var(--code-bg); color: var(--code-text);">{e}</code>)}
+                </div>
+              )}
+              {i < 4 && <span class="hidden md:flex absolute -right-[13px] top-6 z-10 w-5 h-5 items-center justify-center rounded-full text-purple-400 text-sm" style="background: var(--bg-secondary);" aria-hidden="true">→</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Next -->
+  <section class="py-20 px-6 sm:px-8">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-3xl md:text-4xl font-bold mb-6">See how Dev Proxy got here.</h2>
+      <p class="text-lg mb-10" style="color: var(--text-muted);">Explore the release timeline to see when features arrived and what changed between versions.</p>
+      <div class="flex gap-4 justify-center flex-wrap">
+        <a href={`${base}whats-new/`} class="px-8 py-4 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-full transition-all duration-300">What's new in Dev Proxy →</a>
+        <a href={learn('get-started/set-up')} target="_blank" rel="noopener" class="px-8 py-4 border font-semibold rounded-full transition-all duration-300 hover:border-purple-500" style="border-color: var(--border-secondary); color: var(--text-secondary);">Get started</a>
+      </div>
+    </div>
+  </section>
+</Layout>

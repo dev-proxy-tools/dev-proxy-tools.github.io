@@ -1,0 +1,9 @@
+version: v2.3.2
+date: 2026-04-22
+chapter: automation
+headline: Fixed Chrome DevTools inspection
+post: dev-proxy-v2-3-2-with-fixed-chrome-devtools-inspection
+changes:
+  - theme: plugins
+    title: DevTools inspection in Chrome and Edge 146+
+    summary: DevToolsPlugin connects again after the browser update broke its WebSocket connection.

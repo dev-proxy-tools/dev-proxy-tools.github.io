@@ -1,0 +1,85 @@
+---
+// Timeline of when plugin hooks run, relative to a request and a recording.
+type Item = { x: number; kind: 'event' | 'hook'; title: string[]; sub?: string };
+const lanes: { label: string; y: number; dashed?: boolean; items: Item[] }[] = [
+  {
+    label: 'Every watched request',
+    y: 80,
+    items: [
+      { x: 70, kind: 'event', title: ['request', 'arrives'] },
+      { x: 205, kind: 'hook', title: ['Before request'], sub: 'mock, fail, delay, rewrite' },
+      { x: 345, kind: 'event', title: ['a plugin or', 'the API answers'] },
+      { x: 480, kind: 'hook', title: ['Before response'], sub: 'add headers, change body' },
+      { x: 620, kind: 'event', title: ['your app gets', 'the response'] },
+      { x: 755, kind: 'hook', title: ['After response'], sub: 'telemetry, checks' },
+      { x: 895, kind: 'hook', title: ['After request log'], sub: 'collect for reports' },
+    ],
+  },
+  {
+    label: 'While recording',
+    y: 228,
+    dashed: true,
+    items: [
+      { x: 70, kind: 'event', title: ['you start', 'recording'] },
+      { x: 620, kind: 'event', title: ['you stop', 'recording'] },
+      { x: 755, kind: 'hook', title: ['After recording stops'], sub: 'reports, generated files' },
+    ],
+  },
+  {
+    label: 'When you ask',
+    y: 352,
+    items: [
+      { x: 70, kind: 'event', title: ['you press w', 'or call the API'] },
+      { x: 330, kind: 'hook', title: ['Mock request'], sub: 'send a request to your app, like a webhook' },
+    ],
+  },
+];
+---
+
+<figure class="hooks not-prose rounded-2xl border p-4 md:p-6 overflow-x-auto" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+  <svg viewBox="0 0 1000 400" class="w-full min-w-[760px] h-auto" role="img" aria-label="Timeline of when plugin hooks run">
+    <defs>
+      <marker id="hk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="hk-arrowhead" /></marker>
+    </defs>
+    {lanes.map((lane) => (
+      <g>
+        <text x="20" y={lane.y - 52} class="hk-lane">{lane.label}</text>
+        <line x1="40" x2="975" y1={lane.y} y2={lane.y} class={lane.dashed ? 'hk-axis hk-axis-dashed' : 'hk-axis'} marker-end="url(#hk-arrow)" />
+        {lane.dashed && Array.from({ length: 14 }, (_, k) => (
+          <line x1={120 + k * 34} x2={120 + k * 34} y1={lane.y - 7} y2={lane.y + 7} class="hk-tick" />
+        ))}
+        {lane.dashed && <text x="350" y={lane.y + 28} text-anchor="middle" class="hk-sub">each request is kept for later</text>}
+        {lane.items.map((it) => it.kind === 'event' ? (
+          <g>
+            <circle cx={it.x} cy={lane.y} r="5" class="hk-event-dot" />
+            {it.title.map((t, k) => <text x={it.x} y={lane.y + 24 + k * 15} text-anchor="middle" class="hk-event">{t}</text>)}
+          </g>
+        ) : (
+          <g>
+            <circle cx={it.x} cy={lane.y} r="10" class="hk-hook-dot" />
+            <text x={it.x} y={lane.y - 20} text-anchor="middle" class="hk-hook">{it.title[0]}</text>
+            <text x={it.x} y={lane.y + 28} text-anchor="middle" class="hk-sub">{it.sub}</text>
+          </g>
+        ))}
+      </g>
+    ))}
+  </svg>
+  <figcaption class="mt-3 text-sm flex flex-wrap gap-x-6 gap-y-1" style="color: var(--text-muted);">
+    <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-purple-500 inline-block"></span>plugin hook</span>
+    <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--text-faint);"></span>what happens around it</span>
+  </figcaption>
+</figure>
+
+<style>
+  .hooks svg { font-family: inherit; }
+  .hk-axis { stroke: var(--border-secondary); stroke-width: 2; }
+  .hk-axis-dashed { stroke-dasharray: 6 5; }
+  .hk-arrowhead { fill: var(--border-secondary); }
+  .hk-tick { stroke: color-mix(in srgb, var(--color-purple-500) 50%, var(--border-secondary)); stroke-width: 2; }
+  .hk-lane { fill: var(--text-faint); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .hk-event-dot { fill: var(--text-faint); }
+  .hk-event { fill: var(--text-muted); font-size: 12.5px; }
+  .hk-hook-dot { fill: var(--color-purple-500); stroke: var(--bg-secondary); stroke-width: 3; }
+  .hk-hook { fill: var(--text-primary); font-size: 14px; font-weight: 700; }
+  .hk-sub { fill: var(--text-muted); font-size: 12px; }
+</style>

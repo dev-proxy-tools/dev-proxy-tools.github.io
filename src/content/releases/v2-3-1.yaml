@@ -1,0 +1,12 @@
+version: v2.3.1
+date: 2026-04-14
+chapter: automation
+headline: Fixes for permissions guidance and Entra mocking
+post: dev-proxy-v2-3-1-with-fixes-for-permissions-guidance-and-entra-mocking
+changes:
+  - theme: plugins
+    title: Complete application permissions guidance
+    summary: GraphMinimalPermissionsGuidancePlugin evaluates every Microsoft Graph endpoint, not only the first.
+  - theme: plugins
+    title: EntraMockResponsePlugin starts again
+    summary: Fixed a crash at startup that affected every v2.x version.

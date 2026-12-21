@@ -1,0 +1,10 @@
+version: v2.3.4
+date: 2026-04-23T13:56:17Z
+chapter: automation
+headline: UTC formatting for HAR timestamps
+post: dev-proxy-v2-3-4-with-accurate-har-timestamps
+changes:
+  - theme: plugins
+    title: UTC timestamps in HAR exports
+    summary: Request timestamps now end in Z instead of +00:00 for compatibility with HAR tools.
+    pr: 1627

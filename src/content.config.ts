@@ -50,4 +50,25 @@ const samples = defineCollection({
   }),
 });
 
-export const collections = { blog, samples };
+// One YAML file per Dev Proxy release. Drives the /whats-new/ timeline.
+const releases = defineCollection({
+  loader: glob({ pattern: '**/*.yaml', base: './src/content/releases' }),
+  schema: z.object({
+    version: z.string(),
+    date: z.coerce.date(),
+    status: z.enum(['stable', 'prerelease', 'unreleased']).default('stable'),
+    chapter: z.enum(['automation', 'extensibility', 'engine', 'agents', 'next']),
+    headline: z.string(),
+    // Slug of the release announcement in src/content/blog
+    post: z.string().optional(),
+    changes: z.array(z.object({
+      theme: z.enum(['engine', 'security', 'plugins', 'ai', 'automation', 'config', 'certs', 'platforms']),
+      title: z.string(),
+      summary: z.string(),
+      pr: z.number().optional(),
+      breaking: z.boolean().default(false),
+    })),
+  }),
+});
+
+export const collections = { blog, samples, releases };

@@ -1,0 +1,9 @@
+version: v3.3.0
+date: 2026-09-14
+chapter: extensibility
+headline: Query string support for CRUD API actions
+post: dev-proxy-v3-3-0-with-query-string-support-for-crud-api-actions
+changes:
+  - theme: plugins
+    title: Query strings in CRUD API actions
+    summary: CrudApiPlugin actions can match query string parameters and use them in JSONPath queries.

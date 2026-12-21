@@ -1,0 +1,21 @@
+version: v2.1.0
+date: 2026-01-28
+chapter: automation
+headline: Configuration hot reload and stdio proxying
+post: dev-proxy-v2-1-with-configuration-hot-reload-and-stdio-proxying
+changes:
+  - theme: config
+    title: Configuration hot reload
+    summary: Dev Proxy watches its configuration file and restarts automatically when you save a change.
+  - theme: ai
+    title: Stdio traffic proxying
+    summary: Intercept and mock stdin, stdout and stderr of tools like MCP servers, the same way you work with HTTP.
+  - theme: automation
+    title: --api-port option
+    summary: Set the port of the Dev Proxy API from the command line, for example to run several instances.
+  - theme: automation
+    title: CORS for the Dev Proxy API
+    summary: Browser-based tools can call the Dev Proxy API without CORS errors.
+  - theme: plugins
+    title: Delays longer than 10 seconds
+    summary: LatencyPlugin's schema no longer limits maxMs to 10 seconds.

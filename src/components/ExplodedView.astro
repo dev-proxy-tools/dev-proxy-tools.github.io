@@ -1,0 +1,463 @@
+---
+const controls = [
+  {
+    id: 'config', label: 'CLI', name: 'Command line & config', short: 'Set the rules',
+    marker: [11, 12], tip: [35, 12], focus: [50, 14],
+    detail: 'Dev Proxy reads a configuration file and command-line options to find the URLs to watch and plugins to load. Enable hot reload and changes to your configuration restart the proxy.',
+    example: '"urlsToWatch": ["https://api.contoso.com/*"]', section: 'running', link: 'Explore startup options',
+  },
+  {
+    id: 'api', label: 'API', name: 'Control API', short: 'Manage a running proxy',
+    marker: [85, 12], tip: [85, 28.5], focus: [85, 39],
+    detail: 'The local API lets the CLI and other tools control a running Dev Proxy, for example to start or stop recording. Its default port is 8897.',
+    example: 'POST http://127.0.0.1:8897/proxy', section: 'running', link: 'Explore the control API',
+  },
+];
+const layers = [
+  {
+    id: 'listener', name: 'Listener', short: 'Receive app connections',
+    marker: [11, 23], tip: [26, 28.8], focus: [49.5, 27.8],
+    detail: 'Your app connects to the proxy listener, on port 8000 by default. For HTTPS, the opening CONNECT request tells Dev Proxy which host the app wants to reach.',
+    example: 'CONNECT api.contoso.com:443', section: 'request', link: 'Follow a connection',
+  },
+  {
+    id: 'ca', name: 'Certificate authority', short: 'Inspect HTTPS safely',
+    marker: [11, 34], tip: [26, 37.1], focus: [48.5, 36.7],
+    detail: 'For a watched HTTPS host, Dev Proxy presents a matching certificate signed by its root certificate. Your app must trust that root. Unwatched HTTPS connections stay encrypted.',
+    example: 'App trusts the Dev Proxy root', section: 'tls', link: 'See the two TLS connections',
+  },
+  {
+    id: 'matcher', name: 'URL matcher', short: 'Match watched URLs',
+    marker: [11, 45], tip: [26, 45.5], focus: [48.5, 45.3],
+    detail: 'Dev Proxy checks the original request URL against urlsToWatch in order. The first matching pattern decides whether plugins get the request. An exclusion starts with !.',
+    example: '!https://api.contoso.com/health', section: 'request', link: 'Follow a watched request',
+  },
+  {
+    id: 'plugins', name: 'Plugin pipeline', short: 'Run plugins in order',
+    marker: [11, 56], tip: [26, 54], focus: [49, 54.5],
+    detail: 'Plugins act on a watched request in the order you configure them. A plugin can delay, change or answer the request; when one answers, Dev Proxy skips later plugins that would answer it.',
+    example: 'RandomErrorPlugin → MockResponsePlugin', section: 'plugins', link: 'Experiment with plugin order',
+  },
+  {
+    id: 'forwarder', name: 'Forwarder', short: 'Reach the real API',
+    marker: [11, 67], tip: [26, 62.4], focus: [49, 62.9],
+    detail: 'When no plugin answers a watched request, Dev Proxy forwards it to the real API and relays the response to your app. If a plugin supplies the response, the forwarder is not used.',
+    example: 'No plugin answers → forward to API', section: 'request', link: 'Follow a forwarded request',
+  },
+  {
+    id: 'recorder', name: 'Recorder', short: 'Keep evidence for reports',
+    marker: [11, 78], tip: [26, 70.6], focus: [48, 71],
+    detail: 'While recording, Dev Proxy keeps watched requests and their logs, including requests answered by plugins. When recording stops, reporting and reporter plugins can produce reports.',
+    example: 'Record → stop → report', section: 'recording', link: 'See how reports are made',
+  },
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+const parts = [
+  ...controls.map(control => ({ ...control, isControl: true, position: 'Control plane' })),
+  ...layers.map((layer, i) => ({
+    ...layer, isControl: false, label: pad(i + 1), position: `Layer ${pad(i + 1)} / ${pad(layers.length)}`,
+  })),
+];
+const selected = parts.findIndex(p => p.id === 'plugins');
+const image = `${import.meta.env.BASE_URL}how-it-works/software-stack.webp`;
+const lensPosition = ([x, y]: number[]) => `--lens-left:${50 - x * 2.7}%;--lens-top:${50 - y * 2.7}%`;
+---
+
+<figure class="exploded not-prose" data-exploded aria-label="Interactive conceptual diagram of Dev Proxy software architecture, not a physical appliance">
+  <div class="stack-panel">
+    <div class="stack-heading">
+      <span>DEV PROXY <i>/</i> SOFTWARE FLOW <b>·</b> CONCEPTUAL</span>
+      <span>APP <span aria-hidden="true">→</span> PROXY <span aria-hidden="true">→</span> REAL API</span>
+    </div>
+    <div class="stack-diagram" role="group" aria-label="Dev Proxy architecture: CLI and API controls, and six numbered layers for handling requests">
+      <img class="stack-art" src={image} alt="Conceptual illustration of Dev Proxy software. A terminal sits above six translucent request-processing layers, with a separate Control API panel beside them. This is a software architecture metaphor, not a physical device." fetchpriority="high" />
+      {parts.map((p, i) => (
+        <button
+          type="button"
+          class:list={['hotspot', { control: p.isControl }]}
+          style={`left:${p.marker[0]}%;top:${p.marker[1]}%`}
+          data-lens={lensPosition(p.focus)}
+          data-part={p.id}
+          data-position={p.position}
+          aria-pressed={i === selected}
+          aria-controls={`detail-${p.id}`}
+          aria-label={p.isControl ? `${p.label}: ${p.short}` : `Layer ${p.label}: ${p.name}`}
+        >{p.label}</button>
+        <svg class="leader" viewBox="0 0 100 100" aria-hidden="true">
+          <path d={`M${p.marker} H${Math.max(p.marker[0], p.tip[0] - Math.abs(p.tip[1] - p.marker[1]))} L${p.tip}`} vector-effect="non-scaling-stroke" />
+          <circle cx={p.tip[0]} cy={p.tip[1]} r=".5" />
+        </svg>
+      ))}
+    </div>
+    <div class="stack-caption">
+      <span><i></i> WATCHED REQUEST</span>
+      <span>SOFTWARE · NOT HARDWARE</span>
+    </div>
+  </div>
+  <div class="inspector">
+    <header class="inspector-heading">
+      <span>Dev Proxy software</span>
+      <div class="paging">
+        <span>{parts[selected].position}</span>
+        {['Previous', 'Next'].map((name, i) => (
+          <button type="button" aria-label={`${name} feature`} data-step={i ? 1 : -1}>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={i ? 'M7 4l6 6-6 6' : 'M13 4l-6 6 6 6'} />
+            </svg>
+          </button>
+        ))}
+      </div>
+    </header>
+    <div aria-live="polite" aria-atomic="true">
+      {parts.map((p, i) => (
+        <section class="detail" id={`detail-${p.id}`} hidden={i !== selected}>
+          <div class="feature-caption"><span>{p.label}</span><i></i>{p.short}</div>
+          <h4>{p.name}</h4>
+          <p>{p.detail}</p>
+          <div class="detail-rule"><span>IN PRACTICE</span></div>
+          <code>{p.example}</code>
+          <a href={`#${p.section}`}>{p.link} <span aria-hidden="true">↗</span></a>
+        </section>
+      ))}
+    </div>
+    <div class="lens-card" aria-hidden="true">
+      <span class="lens-crosshair"></span>
+      <span class="lens" style={lensPosition(parts[selected].focus)}>
+        <img src={image} alt="" draggable="false" />
+      </span>
+      <span class="lens-caption"><span>DETAIL VIEW</span><span>× 2.7</span></span>
+    </div>
+    <footer class="inspector-footer">
+      <span>SELECT A LABEL</span>
+      <span>{controls.length} CONTROLS · {layers.length} LAYERS</span>
+    </footer>
+  </div>
+</figure>
+
+<style>
+  .exploded {
+    --accent: var(--code-text);
+    --glow: var(--color-purple-500);
+    --panel: var(--bg-primary);
+    --panel-light: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-secondary));
+    --muted: color-mix(in srgb, var(--text-muted) 75%, var(--text-secondary));
+    --rule: var(--border-primary);
+    --marker: var(--bg-primary);
+    --marker-edge: color-mix(in srgb, var(--accent) 55%, var(--border-primary));
+    --shadow: 0 12px 40px rgb(3 2 12 / 7%);
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(18rem, .76fr);
+    max-width: 76rem;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 1.125rem;
+    background: var(--panel);
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+  }
+  :global(.dark) .exploded {
+    --accent: #c4a0ff;
+    --glow: #9d68ff;
+    --panel: #0c0a13;
+    --panel-light: #14111d;
+    --muted: #aaa4b7;
+    --rule: rgb(224 210 255 / 14%);
+    --marker: rgb(15 11 25 / 88%);
+    --marker-edge: rgb(239 226 255 / 60%);
+    --shadow: 0 24px 80px rgb(3 2 12 / 20%);
+  }
+  .stack-panel { min-width: 0; align-self: stretch; background: var(--panel); }
+  .stack-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    padding: 1.25rem 1.35rem 0;
+    color: var(--muted);
+    font: 600 .625rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .12em;
+  }
+  .stack-heading i, .stack-heading b { color: var(--glow); font-style: normal; }
+  .stack-heading > :last-child { color: var(--text-secondary); letter-spacing: .045em; }
+  .stack-diagram {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--panel);
+  }
+  .stack-art {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Keep the artwork and magnifier in register, tinting the inverted highlights violet. */
+  :global(html:not(.dark)) .exploded img {
+    filter: invert(1) hue-rotate(180deg) contrast(1.13);
+  }
+  :global(html:not(.dark)) :is(.stack-diagram, .lens)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--accent) 65%, var(--text-primary));
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  button { color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; z-index: 4; }
+  .leader {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: var(--marker-edge);
+  }
+  .leader path { fill: none; stroke: currentColor; stroke-linejoin: round; }
+  .leader circle { fill: currentColor; }
+  .hotspot:is(:hover, :focus-visible, [aria-pressed='true']) + .leader {
+    color: var(--accent);
+    stroke-width: 2;
+  }
+  .hotspot {
+    --size: clamp(1.5rem, 9cqw, 2.25rem);
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    width: var(--size);
+    height: var(--size);
+    place-items: center;
+    translate: -50% -50%;
+    border: 1px solid var(--marker-edge);
+    border-radius: 50%;
+    background: var(--marker);
+    color: var(--text-primary);
+    font: 600 .7rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+    transition: color .2s, border-color .2s, background-color .2s, box-shadow .2s, scale .2s;
+  }
+  .hotspot.control {
+    width: calc(var(--size) * 1.45);
+    border-radius: .6rem;
+    background: var(--panel-light);
+    color: var(--accent);
+    letter-spacing: .06em;
+  }
+  .hotspot::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: -5px;
+    border: 1px solid var(--glow);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity .2s, inset .2s;
+  }
+  .hotspot:is(:hover, :focus-visible, [aria-pressed='true']) {
+    border-color: white;
+    background: #7234dd;
+    color: white;
+    box-shadow: 0 0 22px rgb(157 104 255 / 55%);
+    scale: 1.08;
+  }
+  .hotspot[aria-pressed='true']::before { inset: -4px; opacity: .8; }
+  .stack-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 2.75rem;
+    gap: .5rem;
+    padding: 0 1.35rem;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font: 500 .58rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .075em;
+  }
+  .stack-caption span:first-child { color: var(--text-secondary); }
+  .stack-caption i {
+    display: inline-block;
+    width: .42rem;
+    height: .42rem;
+    margin-right: .25rem;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: 0 0 10px #a865ff;
+  }
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.3rem 1.6rem 1rem;
+    border-left: 1px solid var(--rule);
+    background: linear-gradient(155deg, rgb(255 255 255 / 4%), transparent 48%), var(--panel-light);
+  }
+  .inspector-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+  .inspector-heading > span, .paging > span {
+    color: var(--muted);
+    font: 600 .625rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .paging { display: flex; align-items: center; gap: .45rem; }
+  .paging > span { color: var(--accent); }
+  .paging button {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    transition: border-color .2s, background-color .2s;
+  }
+  .paging button:hover { border-color: var(--accent); background: rgb(157 104 255 / 12%); }
+  .detail { padding-top: clamp(2rem, 5.5vw, 4.5rem); }
+  .detail[hidden] { display: none; }
+  .feature-caption { display: flex; align-items: center; gap: .55rem; color: var(--text-secondary); font-size: .79rem; }
+  .feature-caption > span {
+    color: var(--accent);
+    font: 600 .68rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .feature-caption i { width: 1.25rem; height: 1px; background: var(--glow); }
+  h4 { margin-top: .9rem; color: var(--text-primary); font-size: clamp(1.45rem, 2.2vw, 2.05rem); font-weight: 650; line-height: 1.12; letter-spacing: -.04em; }
+  .detail > p { margin-top: .95rem; color: var(--text-secondary); font-size: .95rem; line-height: 1.7; }
+  .detail-rule { display: flex; align-items: center; gap: .75rem; margin-top: 1.55rem; color: var(--muted); font: 600 .57rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+  .detail-rule::after { content: ''; height: 1px; flex: 1; background: var(--rule); }
+  .detail code {
+    display: block;
+    margin: .7rem 0 1.15rem;
+    padding: .9rem .9rem;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--rule);
+    border-radius: .5rem;
+    background: var(--panel);
+    color: var(--text-secondary);
+    font: .76rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .detail a { color: var(--accent); font-size: .87rem; font-weight: 600; }
+  .detail a:hover { color: var(--text-primary); text-decoration: underline; }
+  .detail a span { color: var(--accent); }
+  .lens-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 8.5rem;
+    margin-top: auto;
+    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: .65rem;
+    background: radial-gradient(ellipse at 34% 50%, rgb(134 79 231 / 13%), transparent 57%), var(--panel);
+  }
+  .lens-crosshair { position: absolute; inset: 12% auto 12% 35%; width: 1px; background: var(--rule); }
+  .lens-crosshair::after { content: ''; position: absolute; inset: 50% auto auto -3rem; width: 6rem; height: 1px; background: var(--rule); }
+  .lens {
+    position: relative;
+    isolation: isolate;
+    z-index: 1;
+    width: 8rem;
+    flex: none;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 1px solid var(--marker-edge);
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: 0 0 0 5px rgb(193 154 255 / 5%), 0 0 30px rgb(151 101 244 / 19%);
+  }
+  .lens img {
+    position: absolute;
+    left: var(--lens-left);
+    top: var(--lens-top);
+    width: 270%;
+    max-width: none;
+    height: auto;
+  }
+  .lens-caption { display: grid; gap: .25rem; align-self: end; color: var(--muted); font: 600 .56rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .09em; }
+  .lens-caption span + span { color: var(--accent); }
+  .inspector-footer { display: flex; justify-content: space-between; padding-top: 1rem; color: var(--muted); font: 600 .55rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .11em; }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 561px) {
+    .hotspot[aria-pressed='true']::before { animation: locate 2.8s ease-out infinite; }
+    @keyframes locate {
+      0% { transform: scale(.85); opacity: .8; }
+      78%, 100% { transform: scale(1.4); opacity: 0; }
+    }
+    .detail:not([hidden]) .lens img { animation: reveal .32s ease-out; }
+    @keyframes reveal {
+      from { transform: scale(1.05); opacity: .35; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  }
+  @media (max-width: 900px) {
+    .exploded { grid-template-columns: minmax(0, 1fr); }
+    .inspector { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(12rem, .8fr); gap: 1.1rem 1.5rem; border-top: 1px solid var(--rule); border-left: 0; }
+    .inspector-heading { grid-column: 1 / -1; }
+    .detail { padding-top: .25rem; }
+    .lens-card { min-height: 8rem; align-self: center; margin: 0; }
+    .lens { width: min(8rem, 60%); }
+    .inspector-footer { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .exploded { border-radius: .8rem; }
+    .stack-heading { padding: 1rem .85rem 0; font-size: .52rem; letter-spacing: .075em; }
+    .hotspot { font-size: .63rem; }
+    .stack-caption { min-height: 2.45rem; padding: 0 .75rem; font-size: .48rem; letter-spacing: .025em; }
+    .stack-caption > span:nth-child(2) { max-width: 48%; text-align: center; line-height: 1.35; }
+    .inspector { padding: 1rem; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+    .inspector-heading, .inspector-footer { grid-column: 1; }
+    .inspector-heading { gap: .5rem; }
+    .detail { padding-top: .5rem; }
+    h4 { margin-top: .7rem; font-size: 1.6rem; }
+    .detail > p { margin-top: .7rem; font-size: .91rem; line-height: 1.62; }
+    .detail-rule { margin-top: 1rem; }
+    .detail code { margin-top: .55rem; padding: .7rem; }
+    .lens-card { min-height: 7rem; }
+    .lens { width: 6rem; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-exploded]').forEach(root => {
+    const parts = [...root.querySelectorAll<HTMLButtonElement>('.hotspot')];
+    const details = [...root.querySelectorAll<HTMLElement>('.detail')];
+    const position = root.querySelector<HTMLElement>('.paging > span')!;
+    const lens = root.querySelector<HTMLElement>('.lens')!;
+    let selected = parts.findIndex(p => p.getAttribute('aria-pressed') === 'true');
+
+    function select(index: number) {
+      selected = (index + parts.length) % parts.length;
+      parts.forEach((part, i) => {
+        part.setAttribute('aria-pressed', String(i === selected));
+        details[i].hidden = i !== selected;
+      });
+      position.textContent = parts[selected].dataset.position!;
+      lens.style.cssText = parts[selected].dataset.lens!;
+    }
+
+    parts.forEach((part, i) => part.addEventListener('click', () => select(i)));
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(button => {
+      button.addEventListener('click', () => select(selected + Number(button.dataset.step)));
+    });
+    root.addEventListener('keydown', event => {
+      if (event.target instanceof HTMLButtonElement && event.target.classList.contains('hotspot')) {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          select(selected + 1);
+          parts[selected].focus();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          select(selected - 1);
+          parts[selected].focus();
+        }
+      }
+    });
+    select(selected);
+  });
+</script>

@@ -1,0 +1,12 @@
+version: v3.1.0
+date: 2026-07-01
+chapter: extensibility
+headline: Fixed HAR encoding and smarter plugin initialization
+post: dev-proxy-v3-1-0-with-fixed-har-encoding-and-smarter-plugin-initialization
+changes:
+  - theme: plugins
+    title: Correct HAR body encoding
+    summary: Response bodies in exported HAR files are no longer garbled.
+  - theme: automation
+    title: Quieter subcommands
+    summary: Commands like devproxy jwt create no longer start plugin side effects, such as opening DevTools.

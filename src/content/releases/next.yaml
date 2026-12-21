@@ -1,0 +1,22 @@
+version: Next
+date: 2026-12-18
+status: unreleased
+chapter: next
+headline: devproxy run and compact output for agents
+changes:
+  - theme: automation
+    title: devproxy run -- <command>
+    summary: Start a private Dev Proxy, run your command through it, stop it, and return the run verdict as the exit code.
+    pr: 2263
+  - theme: automation
+    title: --summary output
+    summary: A compact console for agents and CI with grouped findings and the verdict. The full log goes to a file.
+    pr: 2259
+  - theme: plugins
+    title: Validate requests before they're sent
+    summary: OpenApiValidationPlugin can reject requests that don't match the spec before they reach the API.
+    pr: 2264
+  - theme: config
+    title: Ready-to-run configs
+    summary: config new --scenario creates a working mock, errors or rate-limit setup, and config get --dir saves a preset into your project. Both print the command to run it.
+    pr: 2261

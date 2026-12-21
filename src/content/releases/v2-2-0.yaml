@@ -1,0 +1,30 @@
+version: v2.2.0
+date: 2026-03-04
+chapter: automation
+headline: YAML configuration, detached mode and the OpenAI Responses API
+post: dev-proxy-v2-2-with-yaml-config-detached-mode-and-openai-responses-api
+changes:
+  - theme: config
+    title: YAML configuration
+    summary: Write the main config and every data file, like mocks, errors and CRUD API definitions, in YAML instead of JSON.
+  - theme: automation
+    title: Detached mode
+    summary: Start Dev Proxy in the background with --detach, then manage it with devproxy status, logs and stop.
+  - theme: automation
+    title: Structured JSON output
+    summary: --output json prints machine-readable JSONL across commands.
+  - theme: automation
+    title: devproxy config validate
+    summary: Catch configuration errors before you start Dev Proxy.
+  - theme: automation
+    title: Friendlier for scripts and agents
+    summary: Dev Proxy skips interactive prompts without a terminal, uses documented exit codes and respects NO_COLOR.
+  - theme: ai
+    title: OpenAI Responses API
+    summary: All OpenAI-related plugins support /v1/responses next to Chat Completions.
+  - theme: plugins
+    title: Per-response Retry-After
+    summary: GenericRandomErrorPlugin supports @dynamic=N to send a different Retry-After value per error.
+  - theme: ai
+    title: Regex body matching for stdio mocks
+    summary: MockStdioResponsePlugin matches request bodies with bodyRegex, avoiding false positives.

@@ -1,0 +1,90 @@
+---
+// How the CLI talks to a Dev Proxy running in the background.
+const mono = 'font-family: ui-monospace, SFMono-Regular, Menlo, monospace;';
+---
+
+<figure class="ctl not-prose rounded-2xl border p-4 md:p-6 overflow-x-auto" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+  <svg viewBox="0 0 1000 360" class="w-full min-w-[760px] h-auto" role="img" aria-labelledby="ctl-title">
+    <title id="ctl-title">You start Dev Proxy in the background. It writes its ports and an API token to your config folder. Later commands read them and call the API with the token.</title>
+    <defs>
+      <marker id="ctl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ctl-arrowhead" /></marker>
+      <marker id="ctl-arrow-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ctl-arrowhead-p" /></marker>
+    </defs>
+
+    <!-- Terminal 1 -->
+    <g class="ctl-term">
+      <rect x="20" y="40" width="270" height="124" rx="12" />
+      <circle cx="38" cy="56" r="4" class="ctl-tl" /><circle cx="52" cy="56" r="4" class="ctl-tl" /><circle cx="66" cy="56" r="4" class="ctl-tl" />
+      <text x="36" y="90" style={mono} class="ctl-cmd">$ devproxy --detach</text>
+      <text x="36" y="114" style={mono} class="ctl-out">Dev Proxy started in background.</text>
+      <text x="36" y="132" style={mono} class="ctl-out">  PID:       4242</text>
+      <text x="36" y="148" style={mono} class="ctl-out">  Proxy URL: http://127.0.0.1:8000</text>
+    </g>
+
+    <!-- Dev Proxy process -->
+    <g class="ctl-proc">
+      <rect x="360" y="30" width="250" height="140" rx="16" />
+      <text x="485" y="62" text-anchor="middle" class="ctl-strong">Dev Proxy</text>
+      <text x="485" y="82" text-anchor="middle" class="ctl-small">background process · PID 4242</text>
+      <rect x="385" y="100" width="95" height="44" rx="8" class="ctl-port" />
+      <text x="432" y="119" text-anchor="middle" class="ctl-chip">proxy</text>
+      <text x="432" y="135" text-anchor="middle" style={mono} class="ctl-chip-sub">:8000</text>
+      <rect x="490" y="100" width="95" height="44" rx="8" class="ctl-port ctl-port-api" />
+      <text x="537" y="119" text-anchor="middle" class="ctl-chip">API</text>
+      <text x="537" y="135" text-anchor="middle" style={mono} class="ctl-chip-sub">:8897</text>
+    </g>
+
+    <!-- Config folder -->
+    <g class="ctl-folder">
+      <path d="M360,232 h80 l14,14 h156 v100 h-250 z" />
+      <text x="485" y="270" text-anchor="middle" class="ctl-strong">your config folder</text>
+      <text x="485" y="296" text-anchor="middle" style={mono} class="ctl-file">state-4242.json</text>
+      <text x="485" y="318" text-anchor="middle" style={mono} class="ctl-file">credentials/api-4242.token</text>
+    </g>
+
+    <!-- Terminal 2 -->
+    <g class="ctl-term">
+      <rect x="740" y="40" width="240" height="124" rx="12" />
+      <circle cx="758" cy="56" r="4" class="ctl-tl" /><circle cx="772" cy="56" r="4" class="ctl-tl" /><circle cx="786" cy="56" r="4" class="ctl-tl" />
+      <text x="756" y="90" style={mono} class="ctl-cmd">$ devproxy status</text>
+      <text x="756" y="114" style={mono} class="ctl-out">Dev Proxy is running.</text>
+      <text x="756" y="140" class="ctl-small">also: devproxy logs, devproxy stop</text>
+    </g>
+
+    <!-- Arrows -->
+    <path d="M290,100 L355,100" class="ctl-line" marker-end="url(#ctl-arrow)" />
+    <text x="322" y="90" text-anchor="middle" class="ctl-n">1</text>
+    <path d="M425,170 L425,228" class="ctl-line ctl-dashed" marker-end="url(#ctl-arrow)" />
+    <text x="437" y="204" class="ctl-n">2</text>
+    <text x="413" y="204" text-anchor="end" class="ctl-small">writes ports and a token</text>
+    <path d="M610,290 C700,290 820,260 840,168" class="ctl-line ctl-dashed" marker-end="url(#ctl-arrow)" />
+    <text x="770" y="300" class="ctl-n">3</text>
+    <text x="788" y="300" class="ctl-small">finds it, reads the token</text>
+    <path d="M740,123 L593,123" class="ctl-line ctl-api-line" marker-end="url(#ctl-arrow-p)" />
+    <text x="675" y="113" text-anchor="middle" class="ctl-n">4</text>
+    <text x="675" y="145" text-anchor="middle" class="ctl-small">with the token</text>
+  </svg>
+</figure>
+
+<style>
+  .ctl svg { font-family: inherit; }
+  .ctl-term rect { fill: var(--code-bg); stroke: var(--code-border); stroke-width: 1.5; }
+  .ctl-tl { fill: var(--text-faint); }
+  .ctl-cmd { fill: var(--text-primary); font-size: 14px; font-weight: 600; }
+  .ctl-out { fill: var(--text-muted); font-size: 11.5px; white-space: pre; }
+  .ctl-proc > rect:first-child { fill: var(--bg-primary); stroke: var(--color-purple-500); stroke-width: 2; }
+  .ctl-port { fill: var(--bg-secondary); stroke: var(--border-secondary); }
+  .ctl-port-api { stroke: var(--color-purple-400); }
+  .ctl-chip { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+  .ctl-chip-sub { fill: var(--text-muted); font-size: 12px; }
+  .ctl-folder path { fill: color-mix(in srgb, var(--color-amber-500) 8%, var(--bg-primary)); stroke: color-mix(in srgb, var(--color-amber-500) 55%, var(--border-secondary)); stroke-width: 1.5; }
+  .ctl-file { fill: var(--code-text); font-size: 12.5px; }
+  .ctl-strong { fill: var(--text-primary); font-size: 15px; font-weight: 700; }
+  .ctl-small { fill: var(--text-muted); font-size: 12px; }
+  .ctl-n { fill: var(--color-purple-400); font-size: 15px; font-weight: 800; }
+  .ctl-line { fill: none; stroke: var(--border-secondary); stroke-width: 2; }
+  .ctl-dashed { stroke-dasharray: 5 5; }
+  .ctl-api-line { stroke: var(--color-purple-500); }
+  .ctl-arrowhead { fill: var(--border-secondary); }
+  .ctl-arrowhead-p { fill: var(--color-purple-500); }
+</style>

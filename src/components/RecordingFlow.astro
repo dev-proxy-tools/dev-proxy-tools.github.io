@@ -1,0 +1,118 @@
+---
+// How recording turns into files: generators write their own files,
+// reporting plugins hand their findings to reporters, which write report files.
+const reqs = Array.from({ length: 6 }, (_, i) => i);
+const doc = (x: number, y: number) => `M${x},${y} h30 l10,10 v40 h-40 z M${x + 30},${y} v10 h10`;
+const genFiles = [
+  { ext: '.har', who: 'HarGeneratorPlugin' },
+  { ext: 'spec', who: 'OpenApiSpecGeneratorPlugin' },
+  { ext: 'mocks', who: 'MockGeneratorPlugin' },
+  { ext: '.http', who: 'HttpFileGeneratorPlugin' },
+];
+const repFiles = [
+  { ext: '.md', who: 'MarkdownReporter' },
+  { ext: '.json', who: 'JsonReporter' },
+  { ext: '.txt', who: 'PlainTextReporter' },
+];
+---
+
+<figure class="recflow not-prose rounded-2xl border p-4 md:p-6 overflow-x-auto" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+  <svg viewBox="0 0 1000 400" class="w-full min-w-[760px] h-auto" role="img" aria-labelledby="rf-title">
+    <title id="rf-title">While you record, Dev Proxy keeps requests. When you stop, generator plugins write files and reporting plugins pass findings to reporters, which write report files.</title>
+    <defs>
+      <marker id="rf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rf-arrowhead" /></marker>
+    </defs>
+
+    <!-- Requests flowing into the recording -->
+    <text x="30" y="40" class="rf-step">1 · Record</text>
+    {reqs.map((i) => (
+      <g class="rf-req" style={`animation-delay: ${i * 0.45}s`}>
+        <rect x={40} y={120 + i * 26} width="96" height="18" rx="5" />
+        <text x={50} y={133 + i * 26} class="rf-mono">GET /orders/{i + 1}</text>
+      </g>
+    ))}
+    <path d="M150,195 L205,195" class="rf-line" marker-end="url(#rf-arrow)" />
+
+    <g class="rf-tape">
+      <rect x="215" y="130" width="150" height="130" rx="16" />
+      <circle cx="257" cy="180" r="24" /><circle cx="257" cy="180" r="6" class="rf-hub" />
+      <circle cx="323" cy="180" r="24" /><circle cx="323" cy="180" r="6" class="rf-hub" />
+      <path d="M233,180 L233,230 L347,230 L347,180" class="rf-tapeline" />
+      <text x="290" y="250" text-anchor="middle" class="rf-small">recorded requests</text>
+    </g>
+
+    <text x="390" y="40" class="rf-step">2 · Stop</text>
+    <text x="390" y="60" class="rf-small">press s, call the API, or stop Dev Proxy</text>
+
+    <!-- Generators -->
+    <path d="M365,170 C420,170 420,100 470,100" class="rf-line" marker-end="url(#rf-arrow)" />
+    <g class="rf-group">
+      <rect x="475" y="74" width="200" height="56" rx="12" />
+      <text x="575" y="98" text-anchor="middle" class="rf-strong">Generator plugins</text>
+      <text x="575" y="117" text-anchor="middle" class="rf-small">write their own files</text>
+    </g>
+    <path d="M675,102 L735,102" class="rf-line" marker-end="url(#rf-arrow)" />
+
+    <!-- Reporting -> reporters -->
+    <path d="M365,220 C420,220 420,290 470,290" class="rf-line" marker-end="url(#rf-arrow)" />
+    <g class="rf-group">
+      <rect x="475" y="262" width="200" height="56" rx="12" />
+      <text x="575" y="286" text-anchor="middle" class="rf-strong">Reporting plugins</text>
+      <text x="575" y="305" text-anchor="middle" class="rf-small">analyze, produce findings</text>
+    </g>
+    <path d="M675,290 L735,290" class="rf-line" marker-end="url(#rf-arrow)" />
+    <g class="rf-group rf-reporter">
+      <rect x="740" y="262" width="110" height="56" rx="12" />
+      <text x="795" y="286" text-anchor="middle" class="rf-strong">Reporters</text>
+      <text x="795" y="305" text-anchor="middle" class="rf-small">write files</text>
+    </g>
+    <path d="M850,290 L875,290" class="rf-line" marker-end="url(#rf-arrow)" />
+
+    <text x="740" y="40" class="rf-step">3 · Get files</text>
+    {genFiles.map((f, i) => (
+      <g class="rf-file">
+        <path d={doc(745 + i * 62, 76)} />
+        <text x={765 + i * 62} y="110" text-anchor="middle" class="rf-ext">{f.ext}</text>
+      </g>
+    ))}
+    {repFiles.map((f, i) => (
+      <g class="rf-file rf-file-rep">
+        <path d={doc(882 + (i % 2) * 52, 236 + Math.floor(i / 2) * 64)} />
+        <text x={902 + (i % 2) * 52} y={270 + Math.floor(i / 2) * 64} text-anchor="middle" class="rf-ext">{f.ext}</text>
+      </g>
+    ))}
+
+    <g class="rf-warn">
+      <rect x="475" y="340" width="375" height="40" rx="10" />
+      <text x="662" y="365" text-anchor="middle">No reporter in your config? Findings aren't written anywhere.</text>
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .recflow svg { font-family: inherit; }
+  .rf-step { fill: var(--color-purple-400); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .rf-small { fill: var(--text-muted); font-size: 12px; }
+  .rf-strong { fill: var(--text-primary); font-size: 14px; font-weight: 700; }
+  .rf-mono { fill: var(--code-text); font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .rf-req rect { fill: var(--bg-primary); stroke: var(--border-secondary); }
+  .rf-req { animation: rf-in 2.7s ease-in-out infinite; }
+  @keyframes rf-in { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .rf-line { fill: none; stroke: var(--border-secondary); stroke-width: 2; }
+  .rf-arrowhead { fill: var(--border-secondary); }
+  .rf-tape rect { fill: var(--bg-primary); stroke: var(--color-purple-500); stroke-width: 2; }
+  .rf-tape circle { fill: color-mix(in srgb, var(--color-purple-500) 18%, var(--bg-primary)); stroke: var(--color-purple-400); stroke-width: 1.5; }
+  .rf-tape .rf-hub { fill: var(--color-purple-500); }
+  .rf-tape circle:not(.rf-hub) { animation: rf-spin 4s linear infinite; transform-box: fill-box; transform-origin: center; stroke-dasharray: 10 6; }
+  @keyframes rf-spin { to { transform: rotate(360deg); } }
+  .rf-tapeline { fill: none; stroke: var(--color-purple-400); stroke-width: 1.5; }
+  .rf-group rect { fill: var(--bg-primary); stroke: var(--border-secondary); stroke-width: 1.5; }
+  .rf-reporter rect { stroke: var(--color-purple-500); }
+  .rf-file path { fill: var(--bg-primary); stroke: var(--color-purple-400); stroke-width: 1.5; }
+  .rf-ext { fill: var(--text-primary); font-size: 11px; font-weight: 700; }
+  .rf-warn rect { fill: color-mix(in srgb, var(--color-amber-500) 10%, var(--bg-primary)); stroke: color-mix(in srgb, var(--color-amber-500) 50%, transparent); }
+  .rf-warn text { fill: var(--text-secondary); font-size: 12.5px; }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-req, .rf-tape circle { animation: none !important; }
+  }
+</style>

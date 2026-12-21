@@ -1,0 +1,352 @@
+---
+interface Step {
+  id: string;
+  lane: string;
+  title: string;
+  sub: string;
+  detail: string;
+}
+
+const steps: Step[] = [
+  { id: 'client', lane: 'Your app', title: 'Your app sends a request through Dev Proxy', sub: 'HTTPS starts with CONNECT api.contoso.com:443',
+    detail: `<p>Your app reaches Dev Proxy in one of three ways: Dev Proxy registers itself as the <strong>system proxy</strong>, the app picks it up from <strong>environment variables</strong> like <code>HTTPS_PROXY</code> (that's what <code>devproxy run</code> sets), or you <strong>configure the proxy explicitly</strong> in the app or tool.</p><p>For HTTPS, the client first asks the proxy to open a tunnel with <code>CONNECT host:443</code>. Plain HTTP requests carry the full URL and skip the TLS steps.</p>` },
+  { id: 'decide', lane: 'Dev Proxy', title: 'Decide: look inside or pass through', sub: 'Is the host watched? HTTP/2 only? Is the process watched?',
+    detail: `<p>Dev Proxy reads the first TLS message from the client, the ClientHello, without consuming it. It learns which host the client wants and which protocols it supports.</p><p>Dev Proxy passes the connection through untouched when:</p><ul><li>no URL in <code>urlsToWatch</code> could match the host</li><li>the client supports only HTTP/2, like gRPC clients</li><li>you limited Dev Proxy to specific processes with <code>--watch-pids</code> or <code>--watch-process-names</code> and this client isn't one of them</li></ul>` },
+  { id: 'tunnel', lane: 'Dev Proxy', title: 'Pass the bytes through', sub: 'Never decrypted, no plugins',
+    detail: `<p>Dev Proxy connects to the server and relays encrypted bytes in both directions. It never sees the content, plugins don't run, and the client never sees a Dev Proxy certificate. That's why sites you don't watch keep working normally while Dev Proxy runs.</p>` },
+  { id: 'mitm', lane: 'Dev Proxy', title: 'Decrypt with a Dev Proxy certificate', sub: 'Signed by the Dev Proxy root certificate',
+    detail: `<p>Dev Proxy creates and caches a certificate for the host, signed by its own root certificate, and completes the TLS handshake with your app.</p><p>Your app accepts it only if it trusts the root certificate. That's why Dev Proxy asks you to trust it on first run, and why <code>devproxy run</code> points Node.js, Python and curl at a certificate bundle that includes it.</p>` },
+  { id: 'parse', lane: 'Dev Proxy', title: 'Read the HTTP request', sub: 'Method, URL, headers, body',
+    detail: `<p>Dev Proxy reads the decrypted HTTP/1.1 request. One connection can carry many requests, and each goes through the steps below.</p>` },
+  { id: 'match', lane: 'Dev Proxy', title: 'Match the URL against urlsToWatch', sub: 'In order, first match wins, ! excludes',
+    detail: `<p>Dev Proxy checks the URL your app requested against <code>urlsToWatch</code>, in order. <code>*</code> matches anything and a leading <code>!</code> excludes a URL.</p><pre><code>"urlsToWatch": [
+  "!https://api.contoso.com/health",
+  "https://api.contoso.com/*"
+]</code></pre><p>If nothing matches, Dev Proxy forwards the request without running any plugins.</p>` },
+  { id: 'before', lane: 'Plugins', title: 'Plugins handle the request, one by one', sub: 'In the order you listed them',
+    detail: `<p>Every enabled plugin gets the request in the order you listed them in <code>plugins</code>. A plugin can delay it, change it, or answer it.</p><p>For example: <code>LatencyPlugin</code> waits 200 to 2000 ms, <code>RetryAfterPlugin</code> checks that your app respected an earlier <code>Retry-After</code>, <code>GenericRandomErrorPlugin</code> returns a 429 half the time, and <code>MockResponsePlugin</code> returns a mock.</p><p>Once a plugin answers, the other plugins that could answer step aside, so the first one wins. That's why plugin order matters. <code>LatencyPlugin</code> is the exception: it delays every watched request, wherever it is in the list.</p>` },
+  { id: 'answered', lane: 'Dev Proxy', title: 'Did a plugin answer?', sub: 'Mocked, or passed through to the API',
+    detail: `<p>If a plugin answered, Dev Proxy skips the real API and the console shows <code>mock</code> or, for an injected failure, <code>oops</code>.</p><p>If not, the console shows <code>pass</code> and Dev Proxy forwards the request.</p>` },
+  { id: 'forward', lane: 'API', title: 'Forward to the real API', sub: 'Adds a Via header',
+    detail: `<p>Dev Proxy sends the request to the API and adds a <code>Via</code> header, so the API can tell the request went through a proxy. WebSocket connections are relayed frame by frame, unless a plugin mocks them.</p>` },
+  { id: 'beforeresp', lane: 'Plugins', title: 'Plugins can change the response', sub: 'Before your app sees it',
+    detail: `<p>Plugins get the response before your app does, for mocked and real responses alike. For example, <code>RateLimitingPlugin</code> adds rate limit headers here.</p>` },
+  { id: 'write', lane: 'Dev Proxy', title: 'Send the response to your app', sub: 'Streamed responses stay streamed',
+    detail: `<p>Dev Proxy sends the response to your app. Streaming responses, like tokens from a language model, are passed on as they arrive.</p>` },
+  { id: 'after', lane: 'Plugins', title: 'Plugins analyze the result', sub: "After delivery, without slowing your app",
+    detail: `<p>Plugins get the response once more, after your app has it. Telemetry and checks run here, so they don't slow your app down.</p>` },
+  { id: 'log', lane: 'Dev Proxy', title: 'Log and record', sub: 'Kept for reports while recording',
+    detail: `<p>Dev Proxy prints the log lines for the request. With <code>--output json</code>, they're JSON lines. If you're recording, Dev Proxy keeps the request so reporting plugins can analyze it when you stop.</p>` },
+];
+
+const scenarios = [
+  { id: 'mock', label: 'Watched, mocked', run: ['client', 'decide', 'mitm', 'parse', 'match', 'before', 'answered', 'beforeresp', 'write', 'after', 'log'],
+    badges: { decide: ['decrypt', 'yes'], match: ['match', 'yes'], answered: ['yes', 'yes'] },
+    summary: 'A plugin answers a watched request, for example with a mock or an injected 429. Dev Proxy never calls the real API.' },
+  { id: 'pass', label: 'Watched, passed through', run: ['client', 'decide', 'mitm', 'parse', 'match', 'before', 'answered', 'forward', 'beforeresp', 'write', 'after', 'log'],
+    badges: { decide: ['decrypt', 'yes'], match: ['match', 'yes'], answered: ['no', 'no'] },
+    summary: 'Every plugin lets a watched request through, perhaps after delaying or inspecting it. The response comes from the real API.' },
+  { id: 'excl', label: 'Host watched, URL not', run: ['client', 'decide', 'mitm', 'parse', 'match', 'forward', 'write'],
+    badges: { decide: ['decrypt', 'yes'], match: ['no match', 'no'] },
+    summary: "Dev Proxy decrypts traffic to the host, but this URL doesn't match urlsToWatch or is excluded with !. No plugins run." },
+  { id: 'tunnel', label: 'Host not watched', run: ['client', 'decide', 'tunnel'],
+    badges: { decide: ['pass through', 'no'] },
+    summary: "No URL you watch could match this host. Dev Proxy is just a pipe: it doesn't decrypt, run plugins or log anything." },
+];
+
+type Shape = 'rect' | 'diamond';
+const nodes: Record<string, { x: number; y: number; label: string; shape: Shape }> = {
+  decide: { x: 230, y: 100, label: 'Look inside?', shape: 'diamond' },
+  mitm: { x: 360, y: 100, label: 'Decrypt', shape: 'rect' },
+  parse: { x: 480, y: 100, label: 'Read request', shape: 'rect' },
+  match: { x: 600, y: 100, label: 'Watched?', shape: 'diamond' },
+  before: { x: 720, y: 100, label: 'Plugins', shape: 'rect' },
+  answered: { x: 850, y: 100, label: 'Answered?', shape: 'diamond' },
+  tunnel: { x: 360, y: 215, label: 'Pass through', shape: 'rect' },
+  beforeresp: { x: 720, y: 320, label: 'Plugins', shape: 'rect' },
+  write: { x: 480, y: 320, label: 'Send response', shape: 'rect' },
+  after: { x: 480, y: 400, label: 'Plugins again', shape: 'rect' },
+  log: { x: 720, y: 400, label: 'Log, record', shape: 'rect' },
+};
+const points: Record<string, [number, number]> = {
+  client: [100, 100],
+  forward: [945, 215],
+  ...Object.fromEntries(Object.entries(nodes).map(([k, v]) => [k, [v.x, v.y] as [number, number]])),
+};
+const segments: Record<string, string> = {
+  'client>decide': 'M100,100 L230,100',
+  'decide>mitm': 'M230,100 L360,100',
+  'decide>tunnel': 'M230,100 L230,215 L360,215',
+  'mitm>parse': 'M360,100 L480,100',
+  'parse>match': 'M480,100 L600,100',
+  'match>before': 'M600,100 L720,100',
+  'before>answered': 'M720,100 L850,100',
+  'answered>forward': 'M850,100 L945,100 L945,215',
+  'match>forward': 'M600,100 L600,40 L945,40 L945,215',
+  'answered>beforeresp': 'M850,100 L850,320 L720,320',
+  'forward>beforeresp': 'M945,215 L945,320 L720,320',
+  'forward>write': 'M945,215 L945,320 L480,320',
+  'beforeresp>write': 'M720,320 L480,320',
+  'write>after': 'M480,320 L480,400',
+  'after>log': 'M480,400 L720,400',
+};
+---
+
+<div class="lifecycle" data-scenarios={JSON.stringify(scenarios)}>
+  <div class="flex flex-wrap items-center gap-2 mb-3" role="group" aria-label="Scenario">
+    {scenarios.map((s, i) => (
+      <button type="button" class="lc-scen px-4 py-2 rounded-full border text-sm font-medium transition-colors cursor-pointer" style="border-color: var(--border-secondary); color: var(--text-secondary);" data-scen={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+        {s.label}
+      </button>
+    ))}
+    <button type="button" class="lc-play ml-auto px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition-colors cursor-pointer">
+      ▶ Play
+    </button>
+  </div>
+  <p class="lc-summary text-sm mb-6 min-h-[2.5rem]" style="color: var(--text-muted);" aria-live="polite"></p>
+
+  <figure class="lc-map hidden md:block rounded-2xl border p-4 mb-6" style="background: var(--bg-secondary); border-color: var(--border-primary);" data-points={JSON.stringify(points)}>
+    <svg viewBox="0 0 1000 440" class="w-full h-auto" role="img" aria-label="Map of the paths a request can take through Dev Proxy">
+      <defs>
+        <marker id="lc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="lc-arrowhead" /></marker>
+      </defs>
+      <path class="lc-pipe" d="M360,215 L900,215" />
+      <text class="lc-caption" x="560" y="205">encrypted tunnel: Dev Proxy never sees inside</text>
+      <text class="lc-caption" x="772" y="32">URL not watched: plugins skipped</text>
+      <text class="lc-caption" x="600" y="432" text-anchor="middle">after your app has the response</text>
+      <path class="lc-seg lc-delivery" d="M480,320 L136,320" marker-end="url(#lc-arrow)" />
+      {Object.entries(segments).map(([key, d]) => <path class="lc-seg" data-seg={key} d={d} />)}
+
+      <circle class="lc-dot" r="8" cx="100" cy="100" />
+      <g class="lc-app">
+        <rect x="40" y="60" width="96" height="290" rx="14" />
+        <text x="88" y="205" text-anchor="middle" class="lc-node-label">Your app</text>
+      </g>
+      <g class="lc-api">
+        <rect x="900" y="180" width="90" height="70" rx="14" />
+        <text x="945" y="211" text-anchor="middle" class="lc-node-label">The API</text>
+        <text x="945" y="229" text-anchor="middle" class="lc-node-sub">real server</text>
+      </g>
+
+      {Object.entries(nodes).map(([id, n]) => (
+        <g class="lc-node" data-node={id} tabindex="-1">
+          {n.shape === 'rect'
+            ? <rect x={n.x - 54} y={n.y - 20} width="108" height="40" rx="10" />
+            : <polygon points={`${n.x},${n.y - 30} ${n.x + 58},${n.y} ${n.x},${n.y + 30} ${n.x - 58},${n.y}`} />}
+          <text x={n.x} y={n.y + 4.5} text-anchor="middle" class="lc-node-label">{n.label}</text>
+        </g>
+      ))}
+    </svg>
+  </figure>
+
+  <div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
+    <ol class="space-y-2 list-none p-0 m-0">
+      {steps.map((s) => (
+        <li>
+          <button type="button" class="lc-step w-full grid grid-cols-[5.5rem_1fr] gap-3 text-left cursor-pointer" data-step={s.id}>
+            <span class="lc-lane text-[11px] uppercase tracking-wider text-right pt-3" style="color: var(--text-faint);">{s.lane}</span>
+            <span class="lc-box block rounded-xl border px-4 py-2.5 transition-all" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+              <span class="lc-badge float-right ml-2 text-[11px] font-semibold px-2 rounded-full border" hidden></span>
+              <span class="block font-semibold text-sm" style="color: var(--text-primary);">{s.title}</span>
+              <span class="block text-xs mt-0.5" style="color: var(--text-muted);">{s.sub}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+
+    <div class="lc-panel lg:sticky lg:top-24 rounded-2xl border p-6 my-2 lg:my-0" style="background: var(--bg-secondary); border-color: var(--border-primary);" aria-live="polite">
+      {steps.map((s, i) => (
+        <div class="lc-detail" data-detail={s.id} hidden={i !== 0}>
+          <div class="text-xs font-semibold tracking-widest uppercase text-purple-400 mb-1">{s.lane}<span class="lc-notrun" hidden> · not in this scenario</span></div>
+          <h3 class="text-lg font-bold mb-3">{s.title}</h3>
+          <div class="prose-content lc-prose text-sm" set:html={s.detail} />
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .lc-scen[aria-pressed='true'] {
+    background: var(--color-purple-600);
+    border-color: var(--color-purple-600);
+    color: #fff !important;
+  }
+  .lc-step.skip .lc-box { opacity: 0.3; border-style: dashed; }
+  .lc-step.skip .lc-lane { opacity: 0.35; }
+  .lc-step.run .lc-box { border-color: var(--border-secondary) !important; }
+  .lc-step.sel .lc-box { outline: 2px solid var(--color-purple-500); outline-offset: 1px; }
+  .lc-step.cur .lc-box {
+    border-color: var(--color-purple-500) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-purple-500) 20%, transparent);
+  }
+  .lc-step:focus-visible { outline: none; }
+  .lc-step:focus-visible .lc-box { outline: 2px solid var(--color-purple-400); }
+  .lc-badge.yes { border-color: var(--color-emerald-500); color: var(--color-emerald-500); }
+  .lc-badge.no { border-color: var(--color-red-500); color: var(--color-red-500); }
+  .lc-prose :global(p) { line-height: 1.6; margin-bottom: 0.75rem; }
+  .lc-prose :global(pre) { background: var(--code-bg); font-size: 0.8rem; color: var(--code-block-text); }
+  .lc-seg { fill: none; stroke: var(--border-secondary); stroke-width: 2; transition: stroke 0.3s, opacity 0.3s; }
+  .lc-seg.on { stroke: var(--color-purple-500); stroke-width: 3; }
+  .lc-seg.off { opacity: 0.35; }
+  .lc-pipe { fill: none; stroke: var(--border-secondary); stroke-width: 10; stroke-linecap: round; opacity: 0.5; stroke-dasharray: 2 6; transition: stroke 0.3s, opacity 0.3s; }
+  .lc-pipe.on { stroke: var(--color-purple-500); opacity: 0.9; }
+  .lc-arrowhead { fill: var(--border-secondary); }
+  .lc-caption { fill: var(--text-faint); font-size: 12px; }
+  .lc-node rect, .lc-node polygon, .lc-app rect, .lc-api rect { fill: var(--bg-primary); stroke: var(--border-secondary); stroke-width: 1.5; transition: all 0.25s; }
+  .lc-node { cursor: pointer; }
+  .lc-api.sel rect, .lc-app.sel rect { stroke: var(--color-purple-400); stroke-width: 2.5; }
+  .lc-node.skip { opacity: 0.3; }
+  .lc-node.run rect, .lc-node.run polygon { stroke: color-mix(in srgb, var(--color-purple-500) 60%, var(--border-secondary)); }
+  .lc-node.sel rect, .lc-node.sel polygon { stroke: var(--color-purple-400); stroke-width: 2.5; }
+  .lc-node.cur rect, .lc-node.cur polygon { fill: color-mix(in srgb, var(--color-purple-500) 22%, var(--bg-primary)); stroke: var(--color-purple-400); }
+  .lc-node-label { fill: var(--text-primary); font-size: 13px; font-weight: 600; pointer-events: none; }
+  .lc-node-sub { fill: var(--text-muted); font-size: 11px; }
+  .lc-dot { fill: var(--color-purple-400); filter: drop-shadow(0 0 6px var(--color-purple-500)); }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-box { transition: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.lifecycle').forEach((root) => {
+    const scenarios: { id: string; run: string[]; badges: Record<string, [string, string]>; summary: string }[] =
+      JSON.parse(root.dataset.scenarios ?? '[]');
+    const stepEls = [...root.querySelectorAll<HTMLButtonElement>('.lc-step')];
+    const details = [...root.querySelectorAll<HTMLElement>('.lc-detail')];
+    const play = root.querySelector<HTMLButtonElement>('.lc-play')!;
+    const summary = root.querySelector<HTMLElement>('.lc-summary')!;
+    let current = scenarios[0];
+    let selected = 'client';
+    let timer: number | undefined;
+
+    const panel = root.querySelector<HTMLElement>('.lc-panel')!;
+    const panelHome = panel.parentElement!;
+    const narrow = window.matchMedia('(max-width: 1023px)');
+
+    // On narrow screens, show the details right under the selected step.
+    const placePanel = () => {
+      if (narrow.matches) {
+        stepEls.find((el) => el.dataset.step === selected)?.parentElement?.append(panel);
+      } else if (panel.parentElement !== panelHome) {
+        panelHome.append(panel);
+      }
+    };
+    narrow.addEventListener('change', placePanel);
+
+    // Route map
+    const map = root.querySelector<HTMLElement>('.lc-map')!;
+    const points: Record<string, [number, number]> = JSON.parse(map.dataset.points ?? '{}');
+    const dot = map.querySelector<SVGCircleElement>('.lc-dot')!;
+    const nodeEls = [...map.querySelectorAll<SVGGElement>('.lc-node')];
+    const segEls = [...map.querySelectorAll<SVGPathElement>('.lc-seg[data-seg]')];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let dotAnim: number | undefined;
+    const placeDot = (id: string) => {
+      const pt = points[id];
+      if (dotAnim) cancelAnimationFrame(dotAnim);
+      dot.style.visibility = pt && current.run.includes(id) ? 'visible' : 'hidden';
+      if (pt) { dot.setAttribute('cx', String(pt[0])); dot.setAttribute('cy', String(pt[1])); }
+    };
+    const moveDot = (from: string, to: string) => {
+      const seg = segEls.find((p) => p.dataset.seg === `${from}>${to}`);
+      if (!seg || reduced) { placeDot(to); return; }
+      if (dotAnim) cancelAnimationFrame(dotAnim);
+      dot.style.visibility = 'visible';
+      const len = seg.getTotalLength();
+      const ms = Math.min(1000, 350 + len * 1.2);
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - start) / ms);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const pt = seg.getPointAtLength(len * e);
+        dot.setAttribute('cx', String(pt.x));
+        dot.setAttribute('cy', String(pt.y));
+        if (k < 1) dotAnim = requestAnimationFrame(step);
+      };
+      dotAnim = requestAnimationFrame(step);
+    };
+    const paintMap = () => {
+      const run = current.run;
+      const active = new Set(run.slice(1).map((id, i) => `${run[i]}>${id}`));
+      segEls.forEach((p) => { p.classList.toggle('on', active.has(p.dataset.seg!)); p.classList.toggle('off', !active.has(p.dataset.seg!)); });
+      map.querySelector('.lc-delivery')!.classList.toggle('on', run.includes('write'));
+      map.querySelector('.lc-pipe')!.classList.toggle('on', run.includes('tunnel'));
+      nodeEls.forEach((g) => { const r = run.includes(g.dataset.node!); g.classList.toggle('run', r); g.classList.toggle('skip', !r); });
+    };
+    nodeEls.forEach((g) => g.addEventListener('click', () => { stop(); select(g.dataset.node!); placeDot(g.dataset.node!); }));
+
+    const select = (id: string) => {
+      selected = id;
+      placePanel();
+      stepEls.forEach((el) => el.classList.toggle('sel', el.dataset.step === id));
+      nodeEls.forEach((g) => g.classList.toggle('sel', g.dataset.node === id));
+      map.querySelector('.lc-api')!.classList.toggle('sel', id === 'forward');
+      map.querySelector('.lc-app')!.classList.toggle('sel', id === 'client');
+      details.forEach((d) => {
+        d.hidden = d.dataset.detail !== id;
+        const notRun = d.querySelector<HTMLElement>('.lc-notrun');
+        if (notRun) notRun.hidden = current.run.includes(d.dataset.detail!);
+      });
+    };
+
+    const stop = () => {
+      if (timer) window.clearInterval(timer);
+      timer = undefined;
+      play.textContent = '▶ Play';
+      stepEls.forEach((el) => el.classList.remove('cur'));
+      nodeEls.forEach((g) => g.classList.remove('cur'));
+    };
+
+    const setScenario = (id: string) => {
+      current = scenarios.find((s) => s.id === id) ?? scenarios[0];
+      stop();
+      root.querySelectorAll<HTMLButtonElement>('.lc-scen').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scen === id)));
+      summary.textContent = current.summary;
+      stepEls.forEach((el) => {
+        const stepId = el.dataset.step!;
+        const runs = current.run.includes(stepId);
+        el.classList.toggle('skip', !runs);
+        el.classList.toggle('run', runs);
+        const badge = el.querySelector<HTMLElement>('.lc-badge')!;
+        const b = current.badges[stepId];
+        if (b && runs) {
+          badge.hidden = false;
+          badge.textContent = b[0];
+          badge.className = `lc-badge float-right ml-2 text-[11px] font-semibold px-2 rounded-full border ${b[1]}`;
+        } else {
+          badge.hidden = true;
+        }
+      });
+      paintMap();
+      select(current.run.includes(selected) ? selected : current.run[0]);
+      placeDot(selected);
+    };
+
+    play.addEventListener('click', () => {
+      if (timer) { stop(); return; }
+      const seq = current.run;
+      let i = 0;
+      play.textContent = '■ Stop';
+      const tick = () => {
+        stepEls.forEach((el) => el.classList.toggle('cur', el.dataset.step === seq[i]));
+        nodeEls.forEach((g) => g.classList.toggle('cur', g.dataset.node === seq[i]));
+        if (i === 0) placeDot(seq[0]); else moveDot(seq[i - 1], seq[i]);
+        select(seq[i]);
+        i++;
+        if (i >= seq.length) {
+          window.clearInterval(timer);
+          timer = undefined;
+          play.textContent = '▶ Play';
+        }
+      };
+      tick();
+      timer = window.setInterval(tick, 1400);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('.lc-scen').forEach((b) => b.addEventListener('click', () => setScenario(b.dataset.scen!)));
+    stepEls.forEach((el) => el.addEventListener('click', () => { stop(); select(el.dataset.step!); placeDot(el.dataset.step!); }));
+    setScenario(current.id);
+  });
+</script>

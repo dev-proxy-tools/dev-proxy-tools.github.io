@@ -1,0 +1,15 @@
+version: v2.3.0
+date: 2026-03-25
+chapter: automation
+headline: Improved detached mode and multiple instances
+post: dev-proxy-v2-3-with-improved-detached-mode-and-multi-instance-support
+changes:
+  - theme: automation
+    title: JSON output in detached mode
+    summary: --output json works together with --detach.
+  - theme: automation
+    title: Multiple instances
+    summary: Run several Dev Proxy instances side by side, for example one per agent task or test suite.
+  - theme: automation
+    title: Proxy URL in detached output
+    summary: Detached mode prints the proxy URL, including the port the OS picked with --port 0.

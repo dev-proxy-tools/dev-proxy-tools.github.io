@@ -1,0 +1,9 @@
+version: v3.3.1
+date: 2026-09-22
+chapter: extensibility
+headline: A secured Dev Proxy API
+changes:
+  - theme: security
+    title: Dev Proxy API requires a token
+    summary: Calls to the Dev Proxy API need a bearer token, so other local processes and web pages can't control Dev Proxy. status, stop and logs use the token automatically.
+    pr: 1881

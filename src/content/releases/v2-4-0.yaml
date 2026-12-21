@@ -1,0 +1,21 @@
+version: v2.4.0
+date: 2026-05-04
+chapter: automation
+headline: Accurate AI cost tracking and a skill for coding agents
+post: dev-proxy-v2-4-0-with-accurate-ai-cost-tracking-and-ai-coding-agent-skill
+changes:
+  - theme: ai
+    title: Cached token pricing
+    summary: OpenAITelemetryPlugin prices cached prompt tokens correctly, so cost reports no longer overstate spend.
+  - theme: ai
+    title: OpenTelemetry model tagging
+    summary: Spans are tagged with the request and response model using the GenAI semantic conventions.
+  - theme: ai
+    title: Better LLM failure simulation
+    summary: Fixed how LanguageModelFailurePlugin simulates failures in OpenAI-style APIs.
+  - theme: config
+    title: Upgrade-safe config downloads
+    summary: devproxy config get stores presets outside the install folder, so upgrades don't delete them.
+  - theme: automation
+    title: Dev Proxy skill for coding agents
+    summary: A skill that teaches GitHub Copilot, Claude, Cursor and other agents how to use Dev Proxy.

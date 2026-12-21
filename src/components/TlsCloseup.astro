@@ -1,0 +1,96 @@
+---
+// Close-up of how Dev Proxy reads HTTPS: two separate TLS connections.
+const lock = (x: number, y: number) => `M${x - 7},${y - 1} h14 v11 h-14 z M${x - 4.5},${y - 1} v-4 a4.5,4.5 0 0 1 9,0 v4`;
+---
+
+<figure class="tls not-prose rounded-2xl border p-4 md:p-6" style="background: var(--bg-secondary); border-color: var(--border-primary);">
+  <svg viewBox="0 0 1000 380" class="w-full h-auto" role="img" aria-labelledby="tls-title tls-desc">
+    <title id="tls-title">How Dev Proxy reads HTTPS traffic</title>
+    <desc id="tls-desc">Your app makes an encrypted connection to Dev Proxy, which presents a certificate signed by the Dev Proxy root that your app trusts. Dev Proxy makes a second encrypted connection to the real API with the API's real certificate. Between the two connections, plugins can read and change the request.</desc>
+
+    <!-- Boxes -->
+    <g class="tls-box">
+      <rect x="30" y="80" width="200" height="190" rx="16" />
+      <text x="130" y="112" text-anchor="middle" class="tls-title">Your app</text>
+      <rect x="52" y="190" width="156" height="60" rx="10" class="tls-store" />
+      <text x="130" y="211" text-anchor="middle" class="tls-small">trusted certificates</text>
+      <text x="130" y="236" text-anchor="middle" class="tls-strong">✓ Dev Proxy root</text>
+    </g>
+    <g class="tls-box tls-proxy">
+      <rect x="400" y="80" width="200" height="190" rx="16" />
+      <text x="500" y="112" text-anchor="middle" class="tls-title">Dev Proxy</text>
+      <rect x="440" y="134" width="120" height="62" rx="8" class="tls-plain" />
+      <text x="500" y="156" text-anchor="middle" class="tls-mono">GET /orders</text>
+      <text x="500" y="178" text-anchor="middle" class="tls-mono">Accept: json</text>
+      <text x="500" y="226" text-anchor="middle" class="tls-small">readable here, so</text>
+      <text x="500" y="244" text-anchor="middle" class="tls-small">plugins can act on it</text>
+    </g>
+    <g class="tls-box">
+      <rect x="770" y="80" width="200" height="190" rx="16" />
+      <text x="870" y="112" text-anchor="middle" class="tls-title">The API</text>
+      <text x="870" y="134" text-anchor="middle" class="tls-small">api.contoso.com</text>
+    </g>
+
+    <!-- Connections -->
+    <g class="tls-conn">
+      <rect x="230" y="150" width="170" height="26" rx="13" />
+      <path d={lock(315, 162)} class="tls-lock" />
+      <text x="315" y="138" text-anchor="middle" class="tls-label">Connection 1</text>
+    </g>
+    <g class="tls-conn">
+      <rect x="600" y="150" width="170" height="26" rx="13" />
+      <path d={lock(685, 162)} class="tls-lock" />
+      <text x="685" y="138" text-anchor="middle" class="tls-label">Connection 2</text>
+    </g>
+
+    <!-- Certificates -->
+    <g class="tls-cert">
+      <rect x="220" y="296" width="210" height="64" rx="8" />
+      <circle cx="410" cy="316" r="9" class="tls-seal-dp" />
+      <text x="234" y="318" class="tls-strong">api.contoso.com</text>
+      <text x="234" y="338" class="tls-small">issued by: Dev Proxy root</text>
+      <text x="234" y="354" class="tls-small">made on the fly</text>
+    </g>
+    <g class="tls-cert">
+      <rect x="580" y="296" width="210" height="64" rx="8" />
+      <circle cx="770" cy="316" r="9" class="tls-seal-ca" />
+      <text x="594" y="318" class="tls-strong">api.contoso.com</text>
+      <text x="594" y="338" class="tls-small">issued by: a public CA</text>
+      <text x="594" y="354" class="tls-small">the API's real certificate</text>
+    </g>
+    <path d="M325,176 L325,296" class="tls-leader" />
+    <path d="M685,176 L685,296" class="tls-leader" />
+    <path d="M130,250 C130,320 170,330 220,328" class="tls-trust" />
+    <text x="40" y="352" class="tls-note">your app checks this</text>
+    <text x="40" y="368" class="tls-note">against the root it trusts</text>
+
+    <text x="500" y="40" text-anchor="middle" class="tls-heading">Two encrypted connections, not one</text>
+  </svg>
+  <figcaption class="mt-4 grid md:grid-cols-3 gap-4 text-sm" style="color: var(--text-secondary);">
+    <p><strong style="color: var(--text-primary);">Connection 1</strong> is between your app and Dev Proxy. Dev Proxy shows a certificate for the API's host that it made itself, signed by the Dev Proxy root certificate.</p>
+    <p><strong style="color: var(--text-primary);">Connection 2</strong> is between Dev Proxy and the API, with the API's real certificate. Dev Proxy makes it only if no plugin answered.</p>
+    <p><strong style="color: var(--text-primary);">No trust, no access.</strong> If your app doesn't trust the Dev Proxy root, it rejects connection 1 with a certificate error. That's why Dev Proxy asks you to trust it on first run.</p>
+  </figcaption>
+</figure>
+
+<style>
+  .tls svg { font-family: inherit; }
+  .tls-box rect { fill: var(--bg-primary); stroke: var(--border-secondary); stroke-width: 1.5; }
+  .tls-proxy > rect:first-child { stroke: var(--color-purple-500); stroke-width: 2; }
+  .tls-store { fill: color-mix(in srgb, var(--color-emerald-500) 10%, var(--bg-primary)) !important; stroke: color-mix(in srgb, var(--color-emerald-500) 55%, transparent) !important; }
+  .tls-plain { fill: var(--code-bg) !important; stroke: var(--code-border) !important; stroke-dasharray: 4 3; }
+  .tls-title { fill: var(--text-primary); font-size: 17px; font-weight: 700; }
+  .tls-heading { fill: var(--text-primary); font-size: 20px; font-weight: 700; }
+  .tls-small { fill: var(--text-muted); font-size: 12.5px; }
+  .tls-strong { fill: var(--text-primary); font-size: 13.5px; font-weight: 600; }
+  .tls-mono { fill: var(--code-text); font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .tls-label { fill: var(--text-secondary); font-size: 13px; font-weight: 600; }
+  .tls-conn rect { fill: color-mix(in srgb, var(--color-purple-500) 22%, var(--bg-primary)); stroke: var(--color-purple-500); stroke-width: 1.5; }
+  .tls-lock { fill: none; stroke: var(--color-purple-400); stroke-width: 2; }
+  .tls-cert rect { fill: var(--bg-primary); stroke: var(--border-secondary); stroke-width: 1.5; }
+  .tls-seal-dp { fill: var(--color-purple-500); }
+  .tls-seal-ca { fill: var(--text-faint); }
+  .tls-leader { stroke: var(--border-secondary); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+  .tls-trust { stroke: var(--color-emerald-500); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
+  .tls-note { fill: var(--color-emerald-500); font-size: 12px; }
+</style>
