@@ -63,14 +63,14 @@ const image = `${import.meta.env.BASE_URL}how-it-works/software-stack.webp`;
 const lensPosition = ([x, y]: number[]) => `--lens-left:${50 - x * 2.7}%;--lens-top:${50 - y * 2.7}%`;
 ---
 
-<figure class="exploded not-prose" data-exploded aria-label="Interactive conceptual diagram of Dev Proxy software architecture, not a physical appliance">
+<figure class="exploded not-prose" data-exploded aria-label="Interactive diagram of Dev Proxy's architecture">
   <div class="stack-panel">
     <div class="stack-heading">
       <span>DEV PROXY <i>/</i> SOFTWARE FLOW <b>·</b> CONCEPTUAL</span>
       <span>APP <span aria-hidden="true">→</span> PROXY <span aria-hidden="true">→</span> REAL API</span>
     </div>
     <div class="stack-diagram" role="group" aria-label="Dev Proxy architecture: CLI and API controls, and six numbered layers for handling requests">
-      <img class="stack-art" src={image} alt="Conceptual illustration of Dev Proxy software. A terminal sits above six translucent request-processing layers, with a separate Control API panel beside them. This is a software architecture metaphor, not a physical device." fetchpriority="high" />
+      <img class="stack-art" src={image} alt="A terminal sits above six translucent request-processing layers, with a separate Control API panel beside them." fetchpriority="high" />
       {parts.map((p, i) => (
         <button
           type="button"
@@ -91,7 +91,6 @@ const lensPosition = ([x, y]: number[]) => `--lens-left:${50 - x * 2.7}%;--lens-
     </div>
     <div class="stack-caption">
       <span><i></i> WATCHED REQUEST</span>
-      <span>SOFTWARE · NOT HARDWARE</span>
     </div>
   </div>
   <div class="inspector">
@@ -268,17 +267,14 @@ const lensPosition = ([x, y]: number[]) => `--lens-left:${50 - x * 2.7}%;--lens-
   .hotspot[aria-pressed='true']::before { inset: -4px; opacity: .8; }
   .stack-caption {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     min-height: 2.75rem;
-    gap: .5rem;
     padding: 0 1.35rem;
     border-top: 1px solid var(--rule);
-    color: var(--muted);
+    color: var(--text-secondary);
     font: 500 .58rem ui-monospace, SFMono-Regular, Menlo, monospace;
     letter-spacing: .075em;
   }
-  .stack-caption span:first-child { color: var(--text-secondary); }
   .stack-caption i {
     display: inline-block;
     width: .42rem;
@@ -409,7 +405,6 @@ const lensPosition = ([x, y]: number[]) => `--lens-left:${50 - x * 2.7}%;--lens-
     .stack-heading { padding: 1rem .85rem 0; font-size: .52rem; letter-spacing: .075em; }
     .hotspot { font-size: .63rem; }
     .stack-caption { min-height: 2.45rem; padding: 0 .75rem; font-size: .48rem; letter-spacing: .025em; }
-    .stack-caption > span:nth-child(2) { max-width: 48%; text-align: center; line-height: 1.35; }
     .inspector { padding: 1rem; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
     .inspector-heading, .inspector-footer { grid-column: 1; }
     .inspector-heading { gap: .5rem; }
