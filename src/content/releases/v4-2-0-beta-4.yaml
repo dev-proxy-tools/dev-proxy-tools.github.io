@@ -1,0 +1,108 @@
+version: v4.2.0-beta.4
+date: '2026-12-23T14:54:20Z'
+status: prerelease
+chapter: next
+headline: Simpler plugin configs, upstream proxies and more reliable runs
+changes:
+  - theme: config
+    title: Configure plugins inline
+    summary: Put settings in each plugin's config property and omit pluginPath for built-in plugins. Existing configSection references still work.
+    pr: 2304
+  - theme: engine
+    title: Forward traffic through upstream proxies
+    summary: Dev Proxy honors HTTP_PROXY, HTTPS_PROXY and NO_PROXY when forwarding traffic, including WebSockets and HTTPS tunnels.
+    pr: 2290
+  - theme: config
+    title: YAML merge sequences prefer the first mapping
+    summary: If multiple mappings in a YAML << merge sequence define the same key, the first now wins instead of the last. Set the key explicitly or reorder the mappings to keep the old result.
+    pr: 2322
+    breaking: true
+  - theme: security
+    title: Download schemas only from trusted URLs
+    summary: Dev Proxy warns and skips untrusted remote schemas. Add your custom HTTPS schema URL prefixes to trustedSchemaDomains in the user settings file. Local schemas still work.
+    pr: 2323
+    breaking: true
+  - theme: config
+    title: Validate links in spec folders
+    summary: config validate also checks symbolic links under configured API spec folders, flagging links that point outside the project or to missing files.
+    pr: 2285
+  - theme: plugins
+    title: Markdown reports in Graph presets
+    summary: The Microsoft Graph and Microsoft 365 presets can write execution summaries or minimal-permissions reports when you stop a recording.
+    pr: 2286
+  - theme: automation
+    title: Recording indicators in JSON output
+    summary: With --output json, recording start and stop indicators are now structured JSONL log records, so every output line remains machine-readable.
+    pr: 2287
+  - theme: engine
+    title: Stable ports across config reloads
+    summary: When Dev Proxy selects ports automatically, it keeps those same ports after a config hot reload so connected clients don't lose the proxy.
+    pr: 2288
+  - theme: config
+    title: Hot reload after atomic config saves
+    summary: Dev Proxy now detects config files saved by writing a temporary file and renaming it over the original, as many editors do.
+    pr: 2291
+  - theme: config
+    title: Catch plugin ordering mistakes
+    summary: Startup and config validate now warn about more plugin orders that can prevent authentication, mocks or simulated latency from working as expected.
+    pr: 2292
+  - theme: plugins
+    title: Keep reports from every plugin instance
+    summary: When a reporting plugin is configured more than once, each instance now keeps its own report instead of overwriting another's.
+    pr: 2293
+  - theme: plugins
+    title: Check retries inside Microsoft Graph batches
+    summary: RetryAfterPlugin now detects requests retried too early after throttling inside a Microsoft Graph $batch response.
+    pr: 2294
+  - theme: plugins
+    title: Catch immediate retries after a 429
+    summary: RetryAfterPlugin registers the wait period before sending the 429 response, so it catches early retries even on a new connection.
+    pr: 2310
+  - theme: automation
+    title: Diagnose runs with no traffic
+    summary: When devproxy run sees no traffic, it points to likely causes such as unmatched URLs or clients that ignore proxy settings.
+    pr: 2302
+  - theme: engine
+    title: Preserve recording and retry state on reload
+    summary: Hot reload now flushes active recordings and preserves valid Retry-After checks, while avoiding lost reports or stale plugin state.
+    pr: 2296
+  - theme: automation
+    title: Get Dev Proxy help when an API is unreachable
+    summary: The Dev Proxy agent skill now recognizes common API access and testing problems, with guidance on when and how to use Dev Proxy safely.
+    pr: 2297
+  - theme: automation
+    title: One-step integration tests in CI
+    summary: Tested recipes for GitHub Actions, Azure Pipelines and GitLab CI show how to run tests through Dev Proxy with committed mocks on fork pull requests.
+    pr: 2298
+  - theme: plugins
+    title: Warn when reports won't be written
+    summary: Dev Proxy now explains when a report has no reporter configured or recording never started, so missing output isn't a mystery.
+    pr: 2299
+  - theme: automation
+    title: Skip plugin setup for unrelated commands
+    summary: Commands that don't run plugins no longer initialize them, avoiding unnecessary network calls or delays when you check status, logs or config.
+    pr: 2300
+  - theme: automation
+    title: Structured findings for run summaries
+    summary: Plugins can attach structured findings to request logs, and Dev Proxy uses them to build run verdicts consistently with JSON output.
+    pr: 2301
+  - theme: plugins
+    title: Build plugins from focused capabilities
+    summary: Custom plugins can implement only the HTTP, options or command capabilities they need and use typed shared services. Existing plugins keep working.
+    pr: 2303
+  - theme: plugins
+    title: Browser-friendly simulated responses
+    summary: Synthesized responses now include the right CORS headers for requests with an Origin, helping browser apps use mocked APIs.
+    pr: 2305
+  - theme: config
+    title: Validate default plugin file settings
+    summary: Config schemas now accept omitted file paths when a plugin already uses a default filename, aligning validation with runtime behavior.
+    pr: 2306
+  - theme: engine
+    title: Clearer connection failure messages
+    summary: Text and JSON run summaries group TLS handshake failures, DNS errors and unreachable hosts without changing the run verdict.
+    pr: 2289
+  - theme: certs
+    title: Per-run certificate trust for Git, AWS and Java
+    summary: devproxy run sets certificate options for these tools and configures Java to use the proxy for that command, without changing system trust.
+    pr: 2295
