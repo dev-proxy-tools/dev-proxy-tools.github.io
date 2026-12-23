@@ -37,7 +37,7 @@ const chapters = [
   {
     id: 'next',
     label: 'Evidence, not logs',
-    summary: 'Run verdicts that separate faults Dev Proxy injected from real problems in your app, an OAuth provider mock, and one-line runs with devproxy run.',
+    summary: 'Run verdicts distinguish injected faults from app failures, with clearer reports, portable configs, smoother hot reloads, focused plugin capabilities and better workflows for coding agents.',
   },
 ] as const;
 

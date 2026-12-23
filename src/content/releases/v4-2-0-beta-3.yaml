@@ -1,0 +1,14 @@
+version: v4.2.0-beta.3
+date: '2026-12-22T14:25:44Z'
+status: prerelease
+chapter: next
+headline: Composable configs and schema compatibility warnings
+changes:
+  - theme: config
+    title: Combine API-specific configs
+    summary: Use include in one project config to compose per-API configs. Each keeps its own plugins, URLs and relative file paths, while root settings take priority.
+    pr: 2242
+  - theme: config
+    title: Warn about schema version mismatches
+    summary: Dev Proxy replaces requiredVersion with a check based on the version in your $schema URL. A mismatch now warns instead of blocking startup.
+    pr: 2282
